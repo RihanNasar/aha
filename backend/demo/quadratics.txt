@@ -1,0 +1,30 @@
+[00:00] Tutor: Hi Rahul, can you hear me? Good. Today we do quadratic equations, three ways of solving them.
+[00:07] Student: Yes sir, I can hear.
+[00:10] Tutor: First one is factoring. Take x squared plus 5x plus 6 equals zero. I need two numbers that multiply to give 6 and add to give 5.
+[00:24] Student: 2 and 3?
+[00:26] Tutor: Exactly, 2 and 3. So it becomes x plus 2 times x plus 3 equals zero. Now if two things multiply to zero, at least one of them has to be zero. That is the whole reason factoring works.
+[00:42] Student: Oh, so either x plus 2 is zero or x plus 3 is zero, and that's why we get two answers.
+[00:50] Tutor: Perfect. So what are the two answers?
+[00:53] Student: Minus 2 and minus 3.
+[00:56] Tutor: Good. Now a fresh one, you do it alone. x squared minus 7x plus 12 equals zero.
+[01:04] Student: Multiply to 12, add to minus 7. So minus 3 and minus 4. Then x is 3 or 4.
+[01:17] Tutor: Very good. How can you check it?
+[01:20] Student: Put 3 back in. 9 minus 21 plus 12 is zero. Yes it works.
+[01:28] Tutor: Excellent. Next, completing the square. We use this when it will not factor nicely. You take half of the x coefficient, square it, and add it to both sides, then the left side becomes a perfect square and you take the root.
+[01:46] Student: Okay.
+[01:48] Tutor: It is a standard method, they ask it every year. Half the coefficient, square it, add both sides. Clear?
+[01:56] Student: Okay, got it.
+[01:58] Tutor: And do not forget plus or minus when you take the root. Right, try this one. x squared plus 6x equals 7.
+[02:07] Student: Umm... half of 6 is 3. So I add 3 to both sides?
+[02:21] Tutor: You have to square it also.
+[02:24] Student: Okay. So x squared plus 6x plus 9 equals 7?
+[02:36] Tutor: No, you add it to both sides, so the right side is 16. Then x plus 3 whole squared is 16, so x is 1 or minus 7. See?
+[02:49] Student: Okay, got it.
+[02:51] Tutor: Good. It comes with practice. Let us move on, we have less time.
+[02:57] Student: Okay sir.
+[02:59] Tutor: Last one is the quadratic formula. x equals minus b plus or minus root of b squared minus 4ac, whole divided by 2a. This one works for every quadratic, even when factoring fails.
+[03:16] Student: Okay.
+[03:18] Tutor: For example, 2x squared plus 3x minus 2 equals zero. a is 2, b is 3, c is minus 2. b squared minus 4ac is 9 plus 16, that is 25, root is 5. So x is minus 3 plus 5 over 4, which is half, or minus 3 minus 5 over 4, which is minus 2.
+[03:45] Student: Yes sir, got it.
+[03:47] Tutor: Learn the formula by heart for next class. We will stop here today.
+[03:53] Student: Okay sir, thank you.

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Aha!</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <p class="brand"><span class="logo" aria-hidden="true"></span>Aha!</p>
+        <h1 id="title">Ready for class?</h1>
+      </div>
+      <div id="pip"></div>
+    </header>
+    <main>
+      <p id="message" role="alert" hidden></p>
+      <button id="login" class="main" hidden>Log in to Aha!</button>
+      <p id="status" class="status" hidden></p>
+      <section id="idle" hidden>
+        <p id="sent" class="note" hidden></p>
+        <p>Pip saves the captions of this Google Meet class. When you leave the call, the class goes to Aha! on its own.</p>
+        <p class="soft">Set Meet’s captions to the language you teach in.</p>
+        <label class="check"><input type="checkbox" id="consent" /> Everyone in the class, and the student’s parent, knows it is being saved and sent to Aha!</label>
+        <button id="start" class="main" disabled>Start saving captions</button>
+        <label class="check auto"><input type="checkbox" id="auto" /> <span><b>Start my planned classes by themselves</b><br />For calls whose Meet link is on the Aha! schedule. By turning this on you confirm that everyone in those classes, and the students’ parents, knows they are saved.</span></label>
+      </section>
+
+      <section id="live" hidden>
+        <p class="count" id="count"></p>
+        <p id="latest" class="quote"></p>
+        <button id="stop" class="main">Stop and send</button>
+      </section>
+
+      <form id="review" hidden>
+        <p class="count" id="total"></p>
+        <div id="choices" hidden>
+        <fieldset id="people"><legend>Who is who?</legend></fieldset>
+        <p id="plan" class="note" hidden></p>
+        <p id="missing" class="note" hidden></p>
+        <label>Teacher<select id="tutor" required></select></label>
+        <label>Student<select id="student" required></select></label>
+        <label>Chapter taught<select id="chapter"><option value="">No chapter</option></select></label>
+        <button id="send" class="main">Grade this class</button>
+        </div>
+        <div class="row">
+          <button type="button" id="copy" class="plain">Copy transcript</button>
+          <button type="button" id="discard" class="plain">Discard</button>
+        </div>
+      </form>
+
+      <details>
+        <summary>Pip in the call</summary>
+        <label class="check"><input type="checkbox" id="showPip" /> Show Pip on the Meet page</label>
+        <label class="check"><input type="checkbox" id="tips" /> Give me quiet tips while I teach</label>
+        <p class="soft">Only you see Pip, unless you share this tab or your whole screen.</p>
+      </details>
+      <details>
+        <summary>Where Aha! runs</summary>
+        <form id="where">
+          <label>Address<input id="address" inputmode="url" autocomplete="off" spellcheck="false" /></label>
+          <button class="plain">Save address</button>
+        </form>
+      </details>
+    </main>
+    <script src="address.js"></script>
+    <script src="captions.js"></script>
+    <script src="pip.js"></script>
+    <script src="sending.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

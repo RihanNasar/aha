@@ -1,0 +1,20 @@
+[00:00] Tutor: Hello Meera. Today is electricity, starting with Ohm's law. Think of water in a pipe. Voltage is the push, current is how much flows, resistance is how narrow the pipe is.
+[00:15] Student: So if the pipe is narrower, less water comes for the same push.
+[00:21] Tutor: Exactly. So V equals I times R. If the battery is 12 volts and the resistor is 4 ohms, the current is 12 divided by 4, 3 amperes. Now you do one. 10 volts and 5 ohms?
+[00:38] Student: 10 by 5, 2 amperes.
+[00:41] Tutor: And if I double the resistance, what happens to the current?
+[00:46] Student: It becomes half. 1 ampere.
+[00:49] Tutor: Very good. Now resistors in series, one after the other. The same current goes through both, so the resistances just add. 2 ohms and 3 ohms in series is 5 ohms.
+[01:03] Student: Because it has to pass through both, one after another.
+[01:07] Tutor: Yes. What about 4, 6 and 10 in series?
+[01:12] Student: 20 ohms.
+[01:14] Tutor: Correct. Now parallel. Here 1 by R equals 1 by R1 plus 1 by R2. So for 6 and 3, 1 by 6 plus 1 by 3 is 1 by 2, so R is 2 ohms.
+[01:31] Student: Okay miss.
+[01:33] Tutor: Try 4 ohms and 4 ohms in parallel.
+[01:37] Student: Umm, 1 by 4 plus 1 by 4 is 2 by 4, so it is half an ohm?
+[01:49] Tutor: That is 1 by R. So R is?
+[01:54] Student: Oh, flip it. 2 ohms.
+[01:58] Tutor: Right. And is the total bigger or smaller than each resistor?
+[02:05] Student: Smaller? I'm not sure why though.
+[02:11] Tutor: We will see that next time. Practise two sums from the textbook.
+[02:16] Student: Okay miss.

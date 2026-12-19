@@ -1,0 +1,29 @@
+[project]
+name = "comprehension-tracker"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi",
+  "uvicorn[standard]",
+  "python-multipart",
+  "pydantic-ai-slim[anthropic]",
+  "pydantic-settings",
+  "sqlalchemy>=2",
+  "httpx",
+  "pypdf",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+package = false
+# SQLAlchemy's compiled helpers fail to load on Windows when the project sits in a deep folder
+# (260-character path limit), so it is built as pure Python.
+no-binary-package = ["sqlalchemy"]
+
+[tool.uv.extra-build-variables]
+sqlalchemy = { DISABLE_SQLALCHEMY_CEXT = "1" }
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

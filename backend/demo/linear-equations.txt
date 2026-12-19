@@ -1,0 +1,15 @@
+[00:00] Tutor: Today is pairs of linear equations, Rahul. Two equations, two unknowns. We start with substitution.
+[00:09] Tutor: Say y equals 2x, and x plus y equals 9. Since y is the same thing as 2x, I can write 2x in place of y. So x plus 2x equals 9, 3x equals 9, x is 3, and y is 6.
+[00:29] Student: So we replace y so that only one letter is left, then it's a normal equation.
+[00:36] Tutor: Exactly right. Try this. y equals x plus 1, and 2x plus y equals 10.
+[00:44] Student: 2x plus x plus 1 is 10. 3x is 9. x is 3, y is 4.
+[00:55] Tutor: Very good. Now elimination. Here we add or subtract the two equations so one letter cancels. Take 3x plus y equals 11 and x plus y equals 5. Both have plus y, so subtract. 2x equals 6, x is 3, and then y is 2.
+[01:17] Student: Why do we subtract there and not add?
+[01:21] Tutor: Because the y terms have the same sign. If you add, you get 2y and nothing cancels. Now you try. 2x plus 3y equals 12, and 2x minus y equals 4.
+[01:34] Student: The 2x is the same so subtract. 3y minus y is 2y, so 2y equals 8, y is 4.
+[01:49] Tutor: Careful. It is 3y minus of minus y. What is that?
+[01:57] Student: Hmm... minus of minus is plus, so 4y? 4y equals 8, y is 2.
+[02:09] Tutor: Yes. And x?
+[02:12] Student: 2x minus 2 is 4, so x is 3.
+[02:18] Tutor: Good. Watch the signs when you subtract a whole equation. That is all for today.
+[02:25] Student: Okay sir.
