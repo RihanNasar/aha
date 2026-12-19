@@ -50,6 +50,12 @@ teacher or the student can add its transcript or recording. An owner who forgets
 back in yet.
 
 
+## Host it on Railway
+
+The `Dockerfile` builds the website and the server into one container, and `railway.json` tells Railway how to run it.
+Create a service from this repository, set `MANTHAN_API_KEY` and `ELEVENLABS_API_KEY` as variables, attach a volume at
+`/app/backend/data` (without it every deploy starts with an empty database) and generate a domain.
+
 ## Put it online with Cloudflare
 
 The app stays on this computer and Cloudflare gives it a public https address. Install `cloudflared` once:

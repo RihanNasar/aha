@@ -1,7 +1,9 @@
 """Limits for visitors from the internet, so a stranger cannot run up the bill for grading and speech.
 
-They apply only to requests that came through Cloudflare, which always names the visitor's address."""
+They apply only to requests from the internet. Cloudflare and Railway each name the visitor's address in their own
+header, and only the one we run behind can be trusted."""
 
+import os
 import re
 import time
 from collections import deque
@@ -10,6 +12,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 HOUR, DAY = 3600, 86400
+VISITOR = "x-real-ip" if os.getenv("RAILWAY_ENVIRONMENT_ID") else "cf-connecting-ip"
 # (what it covers, per visitor, per everyone, in this many seconds)
 RULES = [
     (re.compile(r"/api/signup$"), 10, 50, HOUR),
@@ -38,7 +41,7 @@ def allowed(path: str, visitor: str, now: float | None = None) -> bool:
 
 
 async def limit(request: Request, call_next):
-    visitor = request.headers.get("cf-connecting-ip")
+    visitor = request.headers.get(VISITOR)
     if visitor and request.method == "POST" and not allowed(request.url.path, visitor):
         return JSONResponse({"detail": "That is a lot of requests from here. Try again later."}, 429)
     return await call_next(request)
