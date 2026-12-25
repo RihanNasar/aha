@@ -198,3 +198,40 @@ export function HowGraded() {
     </details>
   )
 }
+
+const TALLY_ICONS = {
+  calendar: <path d="M4 9h16M8 3v4M16 3v4M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm3 9 2 2 4-4" />,
+  again: <path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500" />,
+  board: <path d="M3 5h18v11H3zM12 16v4M8 20h8M7 9h6M7 12h3" />,
+  people: <path d="M9 11.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c.4-3.800 3-6 6.500-6s6.100 2.200 6.500 6M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.700 3.500 5.500" />,
+  link: <path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1" />,
+  book: <path d="M12 6.500C10 5 7 4.500 3.500 4.500v13.500c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2V4.500C17 4.500 14 5 12 6.500zm0 0V20" />,
+  clock: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-13v4.500l3 2" />,
+}
+const TALLY_TONES = { lav: 'bg-lav', coral: 'bg-[#ffc9bd]', butter: 'bg-butter', mint: 'bg-[#c9ecd9]', white: 'bg-white' }
+/** One number that matters, in a brand colour, with a line saying what it counts. A link jumps to what is behind it. */
+export function Tally({ n, one, more, icon, tone, to }: {
+  n: number | string; one: string; more?: string; icon: keyof typeof TALLY_ICONS; tone: keyof typeof TALLY_TONES; to?: string
+}) {
+  const body = (
+    <>
+      <svg viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.500" strokeLinecap="round" strokeLinejoin="round" className="absolute -right-3 -bottom-4 size-24 -rotate-12 opacity-15">{TALLY_ICONS[icon]}</svg>
+      <b className="block text-[44px] leading-none tracking-[-0.05em]">{n}</b>
+      <span className="mt-2 block leading-tight font-semibold">{n === 1 || !more ? one : more}</span>
+    </>
+  )
+  const box = `relative block h-full overflow-hidden rounded-[24px] p-5 shadow-(--lift) ${TALLY_TONES[tone]}`
+  return <li>{to ? <a href={to} className={`rise ${box}`}>{body}</a> : <div className={box}>{body}</div>}</li>
+}
+
+/** A paper slip with the day on it, for anything that happens at a time. */
+export function DateTile({ at, tone = 'bg-white' }: { at: string; tone?: string }) {
+  const d = new Date(at)
+  return (
+    <span className={`flex w-16 shrink-0 flex-col items-center rounded-[18px] pt-1.5 pb-2 shadow-(--lift) ${tone}`} aria-hidden>
+      <span className="text-xs font-bold tracking-wider text-soft uppercase">{d.toLocaleDateString('en-IN', { month: 'short' })}</span>
+      <span className="text-[30px] leading-none font-extrabold tracking-[-0.05em]">{d.getDate()}</span>
+      <span className="text-xs font-semibold">{d.toLocaleDateString('en-IN', { weekday: 'short' })}</span>
+    </span>
+  )
+}

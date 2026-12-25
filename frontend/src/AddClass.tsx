@@ -81,14 +81,16 @@ export function AddClass() {
 
   return (
     <form onSubmit={submit}>
-      <PageHead title={<>How did it <em>go?</em></>} mood={busy ? 'think' : null} guide="Give me the transcript. I will find the moment it clicked." />
+      <PageHead hero title={<>How did it <em>go?</em></>} mood={busy ? 'think' : null} guide="Give me the transcript. I will find the moment it clicked.">
+        <p>Three steps. Pip grades the class against the chapter and quotes what was said.</p>
+      </PageHead>
       <div className="mx-auto max-w-3xl">
       {config && !config.llm && (
         <div className="mt-4"><Notice tone="error">No analysis key is set. Add MANTHAN_API_KEY to backend/.env and restart.</Notice></div>
       )}
 
       <Step n={1} title="Which chapter was taught?">
-        <div className="space-y-2" role="radiogroup" aria-label="Chapter">
+        <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Chapter">
           {chapters?.map((c) => (
             <Choice key={c.id} checked={chapterId === c.id} disabled={c.stage === 'failed'} onChange={() => setPicked(c.id)}>
               <span className="font-semibold">{c.title}</span>
@@ -115,7 +117,7 @@ export function AddClass() {
       </Step>
 
       <Step n={2} title="Who was there?">
-        {meeting ? <p className="panel px-5 py-4"><b>{me.role === 'teacher' ? meeting.student : me.role === 'student' ? meeting.teacher : `${meeting.teacher} with ${meeting.student}`}</b>, the class planned for {day(meeting.starts_at)}</p> : <div className="grid gap-4 sm:grid-cols-2">
+        {meeting ? <p className="rounded-[16px] bg-mist px-5 py-4"><b>{me.role === 'teacher' ? meeting.student : me.role === 'student' ? meeting.teacher : `${meeting.teacher} with ${meeting.student}`}</b>, the class planned for {day(meeting.starts_at)}</p> : <div className="grid gap-4 sm:grid-cols-2">
           {asks.map((key) => (
             <label key={key} className="block">
               <span className="mb-1 block font-semibold">{key === 'student' ? 'Student' : 'Teacher'}</span>
@@ -126,10 +128,10 @@ export function AddClass() {
       </Step>
 
       <Step n={3} title="What was said?">
-        <fieldset className="inline-flex rounded-full bg-mist p-1">
+        <fieldset className="inline-flex rounded-full bg-mist p-1 shadow-[inset_0_1px_3px_rgb(52_36_120/0.12)]">
           <legend className="sr-only">How to add the class</legend>
           {([['paste', 'Transcript'], ['audio', 'Recording']] as const).map(([value, label]) => (
-            <label key={value} className="cursor-pointer rounded-full px-4 py-1.5 text-[15px] font-semibold has-checked:bg-ink has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-[#5752f8]">
+            <label key={value} className="cursor-pointer rounded-full px-4 py-1.5 text-[15px] font-semibold has-checked:bg-ink has-checked:text-white has-checked:shadow-[0_6px_12px_-6px_rgb(22_20_27/0.6)] has-focus-visible:outline-2 has-focus-visible:outline-[#5752f8]">
               <input type="radio" name="mode" className="sr-only" checked={mode === value} onChange={() => setMode(value)} />{label}
             </label>
           ))}
@@ -157,7 +159,7 @@ export function AddClass() {
           </div>
         ) : (
           <label
-            className="mt-3 block cursor-pointer rounded-[22px] border-2 border-dashed border-[#b9b2d0] bg-white p-10 text-center hover:bg-mist has-focus-visible:outline-2 has-focus-visible:outline-[#5752f8]"
+            className="mt-3 block cursor-pointer rounded-[22px] border-2 border-dashed border-[#b9b2d0] bg-canvas p-10 text-center hover:bg-mist has-focus-visible:outline-2 has-focus-visible:outline-[#5752f8]"
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => { e.preventDefault(); setFile(e.dataTransfer.files[0] ?? null) }}
           >
@@ -169,8 +171,8 @@ export function AddClass() {
       </Step>
 
       {error && <div className="mt-5"><Notice tone="error">{error}</Notice></div>}
-      <div className="mt-8 flex flex-wrap items-center gap-4">
-        <button className="btn btn-main" disabled={missing.length > 0 || !!busy || reading}>{busy === 'sending' ? 'Adding…' : 'Grade this class'}</button>
+      <div className="panel pop sticky bottom-24 z-20 mt-8 flex flex-wrap items-center gap-4 px-5 py-4 lg:bottom-6">
+        <button className="btn btn-main !px-6 !py-3" disabled={missing.length > 0 || !!busy || reading}>{busy === 'sending' ? 'Adding…' : 'Grade this class'}</button>
         <p className="text-[15px] text-soft">
           {reading ? 'Waiting for the chapter to be read' : missing.length > 0 ? `Still needed: ${missing.join(', ')}` : 'Takes about a minute'}
         </p>
@@ -182,9 +184,9 @@ export function AddClass() {
 
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
-    <section className="mt-10 first:mt-0">
-      <h2 className="heading mb-4 flex items-center gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-lav text-lg tracking-normal">{n}</span>{title}
+    <section className="panel mt-5 p-5 first:mt-0 sm:p-7">
+      <h2 className="heading mb-5 flex items-center gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-lg tracking-normal text-white shadow-[0_6px_12px_-6px_rgb(22_20_27/0.6)]">{n}</span>{title}
       </h2>
       {children}
     </section>
@@ -193,7 +195,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 
 function Choice({ checked, disabled, onChange, children }: { checked: boolean; disabled?: boolean; onChange: () => void; children: ReactNode }) {
   return (
-    <label className={`panel flex cursor-pointer items-start gap-3 px-4 py-3 has-checked:bg-lav has-focus-visible:outline-2 has-focus-visible:outline-[#5752f8] ${disabled ? 'opacity-60' : 'hover:bg-mist'}`}>
+    <label className={`flex cursor-pointer items-start gap-3 rounded-[18px] bg-canvas px-4 py-3.5 shadow-[inset_0_0_0_1px_rgb(52_36_120/0.1)] transition-all has-checked:bg-lav has-checked:shadow-[inset_0_0_0_2px_var(--color-ink),0_12px_22px_-14px_rgb(52_36_120/0.6)] has-focus-visible:outline-2 has-focus-visible:outline-[#5752f8] ${disabled ? 'opacity-60' : 'hover:bg-mist'}`}>
       <input type="radio" name="chapter" className="mt-1.5 accent-[var(--color-ink)]" checked={checked} disabled={disabled} onChange={onChange} />
       <span>{children}</span>
     </label>

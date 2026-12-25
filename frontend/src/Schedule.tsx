@@ -4,7 +4,7 @@ import { api, day, useApi, working, type Chapter, type Meeting, type People, typ
 import { Loading, PageHead } from './Mascot'
 import { useMe } from './me'
 import { Transcript } from './Transcript'
-import { Grade, Notice, STATUS, StatusIcon } from './ui'
+import { DateTile, Grade, Notice, STATUS, StatusIcon, Tally } from './ui'
 
 const start = (m: Meeting) => new Date(m.starts_at).getTime()
 const isOver = (m: Meeting) => start(m) + m.minutes * 60_000 < Date.now()
@@ -27,18 +27,32 @@ export function Schedule() {
   return (
     <>
       <PageHead
+        hero
         title={staff ? <>What’s <em>next?</em></> : <>Your <em>classes</em></>}
         guide={waiting.length ? 'A class is over and has no transcript yet. Add it and I will get to work.' : next.length ? <>Next up: {when(next[0])}.</> : staff ? 'Nothing planned yet. Pick a time below.' : 'Nothing planned yet. Good time to revise.'}
       />
+      {staff && (
+        <ul className="-mt-2 mb-10 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
+          <Tally n={next.length} one="class coming up" more="classes coming up" icon="calendar" tone="lav" to="#next" />
+          <Tally n={waiting.length} one="waiting for a transcript" icon="clock" tone={waiting.length ? 'butter' : 'white'} to="#waiting" />
+          <li className="col-span-2 lg:col-span-1">
+            <a href="#plan" className="rise flex h-full items-center justify-between gap-4 rounded-[24px] bg-ink p-5 text-white shadow-(--lift)">
+              <span><b className="block text-xl leading-tight">Plan a class</b><span className="text-[15px] text-[#c9c5d6]">Pick a time and a Meet link</span></span>
+              <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-lav text-2xl text-ink">+</span>
+            </a>
+          </li>
+        </ul>
+      )}
       {problem && <div className="mb-5"><Notice tone="error">{problem}</Notice></div>}
       <div className={staff ? 'grid items-start gap-x-6 gap-y-12 lg:grid-cols-[1.5fr_1fr] [&>*]:min-w-0' : ''}>
         <div className="space-y-12">
-          <section>
+          <section id="next" className="scroll-mt-6">
             <h2 className="heading">Coming up</h2>
             {next.length === 0 ? <p className="mt-2 text-soft">No classes planned.</p> : (
               <ul className="mt-4 space-y-3">
                 {next.map((m) => (
-                  <li key={m.id} className="panel flex flex-wrap items-center gap-x-5 gap-y-3 p-5">
+                  <li key={m.id} className="panel rise flex flex-wrap items-center gap-x-5 gap-y-3 p-4 pr-5">
+                    <DateTile at={m.starts_at} tone="bg-lav" />
                     <MeetingText m={m} />
                     <div className="ml-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
                       <a className="link text-[15px]" href={calendar(m)} target="_blank" rel="noreferrer">Add to Google Calendar</a>
@@ -51,11 +65,12 @@ export function Schedule() {
             )}
           </section>
           {waiting.length > 0 && (
-            <section>
+            <section id="waiting" className="scroll-mt-6">
               <h2 className="heading">Waiting for a transcript</h2>
               <ul className="mt-4 space-y-3">
                 {waiting.map((m) => (
-                  <li key={m.id} className="panel flex flex-wrap items-center gap-x-5 gap-y-3 !bg-butter p-5">
+                  <li key={m.id} className="panel tint flex flex-wrap items-center gap-x-5 gap-y-3 !bg-butter p-4 pr-5">
+                    <DateTile at={m.starts_at} />
                     <MeetingText m={m} />
                     <div className="ml-auto flex items-center gap-4">
                       {staff && <button className="link text-[15px]" onClick={() => cancel(m)}>Remove</button>}
@@ -81,7 +96,7 @@ function MeetingText({ m }: { m: Meeting }) {
   const me = useMe()
   return (
     <div className="min-w-[200px]">
-      <p className="text-lg font-bold">{when(m)}</p>
+      <p className="text-lg font-bold">{new Date(m.starts_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}<span className="sr-only">, {when(m)}</span></p>
       <p>{me.role === 'student' ? m.teacher : me.role === 'teacher' ? m.student : `${m.teacher} with ${m.student}`}, {m.minutes} minutes</p>
       {(m.chapter || m.note) && <p className="text-[15px] text-soft">{[m.chapter, m.note].filter(Boolean).join('. ')}</p>}
     </div>
@@ -171,8 +186,8 @@ function Plan({ onDone }: { onDone: () => void }) {
     return <Notice>{me.role === 'owner' ? <>Add a teacher and a student under <Link className="link" to="/people">People</Link> to plan a class.</> : 'You have no students yet. Ask the owner to assign them to you.'}</Notice>
   const label = 'mb-1 block font-bold'
   return (
-    <form onSubmit={submit} className="panel pop space-y-4 p-6">
-      <h2 className="heading">Plan a class</h2>
+    <form id="plan" onSubmit={submit} className="panel pop scroll-mt-6 space-y-4 overflow-hidden p-6 lg:sticky lg:top-6">
+      <h2 className="heading -mx-6 -mt-6 mb-5 bg-butter px-6 py-4">Plan a class</h2>
       {me.role === 'owner' && <label className="block"><span className={label}>Teacher</span><Names names={people?.teachers} value={form.teacher} onChange={set('teacher')} /></label>}
       <label className="block"><span className={label}>Student</span><Names names={people?.students} value={form.student} onChange={set('student')} /></label>
       <label className="block">

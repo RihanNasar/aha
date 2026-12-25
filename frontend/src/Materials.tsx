@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { api, useApi, type Chapter } from './api'
 import { Loading, PageHead } from './Mascot'
 import { useMe } from './me'
-import { Notice, PageLink } from './ui'
+import { Notice, PageLink, Tally } from './ui'
 
 /** Uploads a PDF and returns the new chapter's id. */
 export async function addChapter(file: File): Promise<string> {
@@ -34,6 +34,7 @@ export function Materials() {
   return (
     <>
       <PageHead
+        hero
         title={<>What Pip <em>reads</em></>}
         mood={data.some((c) => c.stage === 'reading') ? 'think' : null}
         guide="I only know what is in here. Feed me a chapter."
@@ -49,18 +50,30 @@ export function Materials() {
           }}
         />
       </PageHead>
+      {data.length > 0 && (
+        <ul className="-mt-2 mb-10 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
+          <Tally n={data.length} one="chapter" more="chapters" icon="book" tone="butter" />
+          <Tally n={data.reduce((n, c) => n + c.topics.length, 0)} one="topic to teach" more="topics to teach" icon="board" tone="mint" />
+          <Tally n={data.reduce((n, c) => n + c.classes, 0)} one="class graded against them" more="classes graded against them" icon="calendar" tone="white" />
+        </ul>
+      )}
       {(problem || error) && <div className="mt-4"><Notice tone="error">{problem || error}</Notice></div>}
       {data.length === 0 && <div className="mt-6"><Notice>No chapters yet. Add the PDF of one to start. One chapter per file works best.</Notice></div>}
       <ul className="space-y-5">
         {data.map((c) => (
-          <li key={c.id} className="panel p-5 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-              <div>
+          <li key={c.id} className="panel p-5 sm:p-7">
+            <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
+              <a href={`/api/chapters/${c.id}/file`} target="_blank" rel="noreferrer" aria-label={`Open the PDF of ${c.title}`} className="rise relative grid h-[104px] w-[80px] shrink-0 place-items-end overflow-hidden rounded-[10px] rounded-tr-[26px] bg-butter p-2 shadow-(--lift)">
+                <span aria-hidden className="absolute top-0 right-0 size-[26px] rounded-bl-[10px] bg-[#f0c977]" />
+                <span aria-hidden className="absolute top-4 left-2.5 space-y-1.5"><i className="block h-1.5 w-10 rounded bg-ink/70" /><i className="block h-1.5 w-7 rounded bg-ink/30" /><i className="block h-1.5 w-9 rounded bg-ink/30" /></span>
+                <span className="rounded-md bg-ink px-1.5 py-0.5 text-xs font-bold text-white">PDF</span>
+              </a>
+              <div className="min-w-[200px] flex-1">
                 <h2 className="heading">{c.title}</h2>
-                <p className="text-[15px] text-soft">
-                  {c.subject && `${c.subject}, `}{c.pages.length} pages, used in {c.classes} {c.classes === 1 ? 'class' : 'classes'}.{' '}
-                  <a className="link" href={`/api/chapters/${c.id}/file`} target="_blank" rel="noreferrer">Open the PDF</a>
+                <p className="mt-2 flex flex-wrap gap-2 text-sm font-semibold">
+                  {[c.subject, `${c.pages.length} pages`, `${c.topics.length} topics`, `used in ${c.classes} ${c.classes === 1 ? 'class' : 'classes'}`].filter(Boolean).map((x) => <span key={x} className="rounded-full bg-mist px-2.5 py-0.5">{x}</span>)}
                 </p>
+                <a className="link mt-2 inline-block text-[15px]" href={`/api/chapters/${c.id}/file`} target="_blank" rel="noreferrer">Open the PDF</a>
               </div>
               {c.stage === 'done' && <Link to={`/new?chapter=${c.id}`} className="btn btn-quiet">Add a class on this</Link>}
             </div>
@@ -76,14 +89,16 @@ export function Materials() {
               </div>
             )}
             {c.topics.length > 0 && (
-              <ol className="mt-4 divide-y divide-line border-y border-line">
-                {c.topics.map((t) => (
+              <ol className="mt-6 grid gap-2.5 md:grid-cols-2">
+                {c.topics.map((t, i) => (
                   <li key={t.id}>
-                    <details className="py-2.5">
-                      <summary className="cursor-pointer">
-                        <span className="font-semibold">{t.name}</span> <span className="text-[15px] text-soft">{t.ideas.length} key ideas</span>
+                    <details className="rounded-[16px] bg-canvas px-4 py-3 shadow-[inset_0_0_0_1px_rgb(52_36_120/0.08)] open:bg-white open:shadow-(--lift)">
+                      <summary className="flex cursor-pointer list-none items-center gap-3">
+                        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-lav text-sm font-bold">{i + 1}</span>
+                        <span className="flex-1 font-semibold leading-tight">{t.name}</span>
+                        <span className="text-sm whitespace-nowrap text-soft">{t.ideas.length} ideas</span>
                       </summary>
-                      <ul className="mt-2 list-disc space-y-1.5 pl-8 text-[15px]">
+                      <ul className="mt-3 list-disc space-y-1.5 pl-[52px] text-[15px]">
                         {t.ideas.map((i) => <li key={i.id} title={`“${i.quote}”`}>{i.text} <PageLink chapter={c.id} page={i.page} pages={c.pages} /></li>)}
                       </ul>
                     </details>

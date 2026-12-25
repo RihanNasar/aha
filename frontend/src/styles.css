@@ -51,8 +51,8 @@
   /* The lavender stage at the top of a page, with a dotted corner. */
   .stage-lav {
     position: relative; isolation: isolate; overflow: hidden; border-radius: 30px;
-    background: radial-gradient(90% 130% at 0% 0%, #ece7ff 0, transparent 55%), linear-gradient(118deg, #d6ceff 20%, #b9aaff 78%, #ffc3b5 118%);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.75), 0 2px 4px rgb(75 55 170 / 0.12), 0 28px 50px -22px rgb(92 68 210 / 0.5);
+    background: var(--color-lav);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 2px 4px rgb(52 36 120 / 0.1), 0 26px 44px -24px rgb(52 36 120 / 0.45);
   }
   .stage-lav::before {
     content: ''; position: absolute; inset: 0; z-index: -1;

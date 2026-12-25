@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { api, at, useApi } from './api'
 import { Loading, PageHead } from './Mascot'
-import { Avatar, Notice } from './ui'
+import { Avatar, Notice, Tally } from './ui'
 
 interface Person { id: string; name: string; role: 'teacher' | 'student'; email: string | null; joined: boolean; teachers: string[] }
 interface Invite { name: string; url: string; joined: boolean }
@@ -35,33 +35,45 @@ export function People() {
 
   return (
     <>
-      <PageHead title={<>Who is in <em>the room?</em></>} guide={guide}>
+      <PageHead hero title={<>Who is in <em>the room?</em></>} guide={guide}>
         <p>Add your teachers and students, and choose who teaches whom.</p>
       </PageHead>
+      <ul className="-mt-2 mb-10 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        <Tally n={teachers.length} one="teacher" more="teachers" icon="board" tone="butter" to="#teachers" />
+        <Tally n={students.length} one="student" more="students" icon="people" tone="mint" to="#students" />
+        <Tally n={`${data.filter((p) => p.joined).length}/${data.length}`} one="have joined" icon="link" tone="white" />
+        <Tally n={alone.length} one="student without a teacher" more="students without a teacher" icon="again" tone={alone.length ? 'coral' : 'white'} to="#students" />
+      </ul>
       {problem && <div className="mb-5"><Notice tone="error">{problem}</Notice></div>}
       {invite && <InviteBox invite={invite} onClose={() => setInvite(null)} />}
       <div className="grid items-start gap-x-6 gap-y-12 lg:grid-cols-[1fr_1.35fr]">
-        <section>
+        <section id="teachers" className="scroll-mt-6">
           <h2 className="heading">Teachers</h2>
           <AddPerson role="teacher" teachers={[]} onAdded={(n, t) => { show(n, t); reload() }} onError={setProblem} />
           {teachers.length > 0 && (
-            <ul className="panel mt-4 divide-y divide-line">
-              {teachers.map((t) => (
-                <li key={t.id} className="px-5 py-4">
-                  <Row person={t} onLink={() => void link(t)} onRemove={() => remove(t)} />
-                  <p className="mt-1 text-[15px] text-soft">{students.filter((s) => s.teachers.includes(t.id)).map((s) => s.name).join(', ') || 'No students yet'}</p>
-                </li>
-              ))}
+            <ul className="mt-4 space-y-3">
+              {teachers.map((t) => {
+                const theirs = students.filter((s) => s.teachers.includes(t.id))
+                return (
+                  <li key={t.id} className="panel rise px-5 py-4">
+                    <Row person={t} onLink={() => void link(t)} onRemove={() => remove(t)} />
+                    <div className="mt-3 flex items-center gap-3 border-t border-line pt-3 text-[15px]">
+                      {theirs.length > 0 && <span className="flex -space-x-2">{theirs.slice(0, 5).map((s) => <Avatar key={s.id} name={s.name} size="size-7 text-xs" />)}</span>}
+                      <span className="text-soft">{theirs.length ? `Teaches ${theirs.map((s) => s.name).join(', ')}` : 'No students yet'}</span>
+                    </div>
+                  </li>
+                )
+              })}
             </ul>
           )}
         </section>
-        <section>
+        <section id="students" className="scroll-mt-6">
           <h2 className="heading">Students</h2>
           <AddPerson role="student" teachers={teachers} onAdded={(n, t) => { show(n, t); reload() }} onError={setProblem} />
           {students.length > 0 && (
-            <ul className="panel mt-4 divide-y divide-line">
+            <ul className="mt-4 space-y-3">
               {students.map((s) => (
-                <li key={s.id} className="px-5 py-4">
+                <li key={s.id} className={`panel rise px-5 py-4 ${s.teachers.length ? '' : 'ring-2 ring-[#ff9b85]'}`}>
                   <Row person={s} onLink={() => void link(s)} onRemove={() => remove(s)} />
                   <Picker
                     label={`Teachers of ${s.name}`} teachers={teachers} picked={s.teachers}
@@ -80,11 +92,13 @@ export function People() {
 function Row({ person: p, onLink, onRemove }: { person: Person; onLink: () => void; onRemove: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-      <span className="flex items-center gap-3"><Avatar name={p.name} /><Link to={at(p.role, p.name)} className="text-lg font-bold hover:text-accent">{p.name}</Link></span>
-      <span className={`rounded-full px-2.5 py-0.5 text-sm ${p.joined ? 'bg-[#d9f3e4]' : 'bg-butter'}`} title={p.email ?? undefined}>{p.joined ? 'Joined' : 'Not joined yet'}</span>
-      <span className="ml-auto flex gap-4 text-[15px]">
-        <button className="link" onClick={onLink}>{p.joined ? 'Password link' : 'Join link'}</button>
-        <button className="link" onClick={onRemove} aria-label={`Remove ${p.name}`}>Remove</button>
+      <span className="flex items-center gap-3"><Avatar name={p.name} size="size-11 text-lg" /><Link to={at(p.role, p.name)} className="text-lg font-bold hover:text-accent">{p.name}</Link></span>
+      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-semibold ${p.joined ? 'bg-[#d9f3e4]' : 'bg-butter'}`} title={p.email ?? undefined}>
+        <i className={`size-2 rounded-full ${p.joined ? 'bg-good' : 'bg-warn'}`} />{p.joined ? 'Joined' : 'Not joined yet'}
+      </span>
+      <span className="ml-auto flex items-center gap-2">
+        <button className="btn btn-quiet !px-3.5 !py-1.5 text-sm" onClick={onLink}>{p.joined ? 'Password link' : 'Join link'}</button>
+        <button className="rounded-full px-2.5 py-1.5 text-sm font-semibold text-soft hover:bg-[#ffe4df] hover:text-bad" onClick={onRemove} aria-label={`Remove ${p.name}`}>Remove</button>
       </span>
     </div>
   )
@@ -95,9 +109,9 @@ function Picker({ label, teachers, picked, onChange }: { label: string; teachers
   return (
     <fieldset className="mt-2 flex flex-wrap items-center gap-2">
       <legend className="sr-only">{label}</legend>
-      <span className="text-[15px] text-soft">Taught by</span>
+      <span className="text-[15px] text-soft">{picked.length ? 'Taught by' : 'Pick a teacher'}</span>
       {teachers.map((t) => (
-        <label key={t.id} className="cursor-pointer rounded-full border border-[#c9c4d8] px-3 py-0.5 text-[15px] font-semibold has-checked:border-lav has-checked:bg-lav has-focus-visible:outline-3 has-focus-visible:outline-[#5752f8] hover:border-ink">
+        <label key={t.id} className="cursor-pointer rounded-full border border-[#c9c4d8] bg-white px-3 py-0.5 text-[15px] font-semibold transition-all has-checked:border-ink has-checked:bg-ink has-checked:text-white has-checked:shadow-[0_6px_12px_-6px_rgb(22_20_27/0.6)] has-focus-visible:outline-3 has-focus-visible:outline-[#5752f8] hover:border-ink">
           <input
             type="checkbox" className="sr-only" checked={picked.includes(t.id)}
             onChange={(e) => onChange(e.target.checked ? [...picked, t.id] : picked.filter((id) => id !== t.id))}
@@ -128,7 +142,7 @@ function AddPerson({ role, teachers, onAdded, onError }: {
     setBusy(false)
   }
   return (
-    <form onSubmit={submit} className="panel mt-3 p-4">
+    <form onSubmit={submit} className="panel pop mt-3 p-4">
       <div className="flex gap-2">
         <input className="field" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} aria-label={`Name of the new ${role}`} placeholder={`${role === 'teacher' ? 'Teacher' : 'Student'}’s name`} autoComplete="off" />
         <button className="btn btn-main whitespace-nowrap" disabled={busy || !name.trim()}>Add {role}</button>

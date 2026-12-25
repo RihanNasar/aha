@@ -5,7 +5,7 @@ import { ClassList } from './ClassList'
 import { Guide, Loading, PageHead, Underlined } from './Mascot'
 import { useMe } from './me'
 import { VerdictTag } from './Verdict'
-import { Avatar, Bar, Dial, Grade, HowGraded, Notice, PARTS, STATUS, StatusIcon } from './ui'
+import { Avatar, Bar, Dial, Tally, Grade, HowGraded, Notice, PARTS, STATUS, StatusIcon } from './ui'
 
 export function Owner() {
   const { data, error } = useApi<Overview>('/overview')
@@ -33,10 +33,10 @@ export function Owner() {
       </header>
 
       <ul className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-        <Count n={data.classes} one="class graded" more="classes graded" icon="calendar" tone="from-[#8f82ff] to-[#5a4fe0] text-white" to="#classes" />
-        <Count n={data.reteach.length} one="topic to teach again" more="topics to teach again" icon="again" tone="from-[#ff8674] to-[#ffb199]" to="#stuck" />
-        <Count n={data.teachers.length} one="teacher" more="teachers" icon="board" tone="from-[#ffd071] to-[#ffe5ab]" to="#teachers" />
-        <Count n={data.students.length} one="student" more="students" icon="people" tone="from-[#7fd8b4] to-[#bdeed7]" to="#students" />
+        <Tally n={data.classes} one="class graded" more="classes graded" icon="calendar" tone="lav" to="#classes" />
+        <Tally n={data.reteach.length} one="topic to teach again" more="topics to teach again" icon="again" tone="coral" to="#stuck" />
+        <Tally n={data.teachers.length} one="teacher" more="teachers" icon="board" tone="butter" to="#teachers" />
+        <Tally n={data.students.length} one="student" more="students" icon="people" tone="mint" to="#students" />
       </ul>
 
       <section id="teachers" className="mt-12 scroll-mt-6">
@@ -207,25 +207,6 @@ function Grid({ grid: g }: { grid: Overview['grids'][number] }) {
         ))}
       </p>
     </section>
-  )
-}
-
-const COUNT_ICONS = {
-  calendar: <path d="M4 9h16M8 3v4M16 3v4M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm3 9 2 2 4-4" />,
-  again: <path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500" />,
-  board: <path d="M3 5h18v11H3zM12 16v4M8 20h8M7 9h6M7 12h3" />,
-  people: <path d="M9 11.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c.4-3.800 3-6 6.500-6s6.100 2.200 6.500 6M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.700 3.500 5.500" />,
-}
-/** One number that matters, which jumps to the part of the page behind it. */
-function Count({ n, one, more, icon, tone, to }: { n: number; one: string; more: string; icon: keyof typeof COUNT_ICONS; tone: string; to: string }) {
-  return (
-    <li>
-      <a href={to} className={`rise relative block h-full overflow-hidden rounded-[24px] bg-linear-to-br p-5 shadow-(--lift) ${tone}`}>
-        <svg viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.500" strokeLinecap="round" strokeLinejoin="round" className="absolute -right-3 -bottom-4 size-24 -rotate-12 opacity-20">{COUNT_ICONS[icon]}</svg>
-        <b className="block text-[44px] leading-none tracking-[-0.05em]">{n}</b>
-        <span className="mt-2 block leading-tight font-semibold">{n === 1 ? one : more}</span>
-      </a>
-    </li>
   )
 }
 
