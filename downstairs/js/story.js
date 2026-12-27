@@ -25,7 +25,7 @@ window.Story = (() => {
     await say(S.ageOpen ? "Then it started early. Hold on to that. Somebody downstairs has been counting." : `${cap(S.age)}.| Remember that number. You'll meet it again.`);
     await say("There's someone standing in the upstairs window.||\nThey were there before you came up the path.");
     const k = await ask("The door's in front of you.", ['Knock', 'Just go in'], { skip: false, quiet: true });
-    if (k.i === 0) { Sc.s.knock(); await wait(1900); Sc.s.knock(.55); St.go({ gl: .5 }, 80).then(() => St.go({ gl: 0 }, 300)); await wait(900); await say("Three knocks come back.||\nFrom the inside.", { slow: 1 }); }
+    if (k.i === 0) { Sc.s.knock(); await wait(2600); Sc.s.knockBack(); St.go({ gl: .5 }, 80).then(() => St.go({ gl: 0 }, 300)); await wait(2500); await say("Three knocks come back.||\nFrom the inside.", { slow: 1 }); }
     Sc.s.creak(2.8); await St.go({ az: 1 }, 2600); await say("The upstairs window is empty now."); St.go({ ax: 1, zoom: 1.7 }, 3600, 'in'); await St.go({ fade: 0 }, 3400, 'in'); Sc.bed('rain', 0, 2); Sc.bed('rainroof', .8, 2);
   }
 
@@ -45,13 +45,13 @@ window.Story = (() => {
     const l = await ask("When did somebody last see you without it?", ['Today', 'This year', 'Years ago', "I don't think anyone has"], { about: 'the one about who has seen you without it' });
     S.unseen = l.i >= 2; if (l.i === 0) await say("Then there's a person in your life worth more than this whole house. Keep them near."); else if (l.i >= 2) await say("That's a long time to be in a room full of people and not be there.");
     Sc.s.step(.4); St.go({ ay: S.mask, ax: -9 }, 0); await say(`You take the ${M} one down.| It's warm on the inside.`);
-    Sc.set('i', 1); Sc.bed('rainroof', .2, 1); await St.go({ az: 1 }, 3200); await say("There's somebody in the doorway to the stairs.", { slow: 1 }); Sc.s.whisper(); await wait(700);
+    Sc.set('i', 1); Sc.bed('rainroof', .2, 1); await St.go({ az: 1 }, 3200); await say("There's somebody in the doorway to the stairs.", { slow: 1 }); Sc.s.whisper(); Sc.s.sting(.45); await wait(700);
     await say("They're wearing the same face."); await say("They stand aside, to let you go first."); await St.go({ fade: 0 }, 2200);
   }
 
   /* between floors */
   async function down(G, n, lines, z = 0) {
-    const { say, St, Sc } = G; await St.set('stairs', 'stairs', { ax: 0, ay: 0, az: 0, aw: 0, bx: z, fade: 0, load: .12 + n * .07 }); Sc.play('hall', 1.5); G.steps(true); St.go({ ax: 9 + n }, 26000, 'lin'); St.go({ fade: 1 }, 1600);
+    const { say, St, Sc } = G; await St.set('stairs', 'stairs', { ax: 0, ay: 0, az: 0, aw: 0, bx: z, fade: 0, load: .12 + n * .07 }); Sc.play(n === 4 ? 'humming' : 'stairs', n === 4 ? 3 : 1.5, n / 4); G.steps(true); St.go({ ax: 9 + n }, 26000, 'lin'); St.go({ fade: 1 }, 1600);
     for (let i = 0; i < lines.length; i++) { if (i === lines.length - 1) St.go({ aw: 1 }, 2400); await say(lines[i]); } await St.go({ fade: 0 }, 1500); G.steps(false);
   }
 
@@ -87,7 +87,7 @@ window.Story = (() => {
   /* 3 */
   async function door(G) {
     const { say, ask, write, wait, St, Sc } = G;
-    await St.set('door', 'door', { fade: 0, load: .32 }); Sc.play('door'); Sc.bed('tv', .8); const feet = setInterval(() => { if (St.D.ax > .9) St.go({ bx: Math.random() * 3 - 1.5 }, 2600); }, 5200); G.onLeave(() => { clearInterval(feet); Sc.hush(1); });
+    await St.set('door', 'door', { fade: 0, load: .32 }); Sc.play('door', 2.5, .25); Sc.bed('tv', .8); const feet = setInterval(() => { if (St.D.ax > .9) St.go({ bx: Math.random() * 3 - 1.5 }, 2600); }, 5200); G.onLeave(() => { clearInterval(feet); Sc.hush(1); });
     await St.go({ fade: 1 }, 3000); await say("There's always one door in a house that you walk past more quietly.");
     const w = await ask("Whose is it?", ["My father's", "Another man's. A stepfather, an uncle", "Someone else's", "My father's. But he wasn't there"], { skip: false, about: 'the one about whose door it was' });
     const gone = S.gone = w.i === 3; const n = await write(w.i === 2 ? 'What did you call them?' : 'What did you call him?', { max: 20, lines: 1, place: ['Dad', 'a name', 'a name', 'Dad'][w.i], skip: 'Never mind the name' }); const P = S.dad = who(real(n) || ['Dad', 'him', 'them', 'Dad'][w.i], w.i === 2 ? 'they' : 'he'); const N = cap(P.n);
@@ -107,12 +107,12 @@ window.Story = (() => {
     if (pr.i > 0) await say(`${little() ? 'Very little' : cap(S.age) + ' years old'}, holding something up.| "Look."`);
     const k = await ask(gone ? "Your hand's up. You could knock." : "The feet haven't moved.", ['Knock', gone ? 'Say it without knocking' : `Wait for ${P.o} to open it`, 'Walk away'], { skip: false, quiet: true });
     if (k.i === 0) { Sc.s.knock(); St.go({ ay: 1 }, 40).then(() => St.go({ ay: 0 }, 600)); await wait(2200); if (gone) await say("It sounds hollow.| Doors do, when there's nobody behind them."); else { St.go({ bx: 1.5 }, 900); await say("The feet shift.| For a second you really think so.", { slow: 1 }); St.go({ bx: 0 }, 900); } }
-    else if (k.i === 1 && !gone) { Sc.stop(1.5); Sc.bed('tv', .2, 1); await wait(3400); Sc.play('door', 2, .4); await say("You've waited here a very long time.| Longer than tonight."); }
+    else if (k.i === 1 && !gone) { Sc.rest(1.2, 'waiting', 9); Sc.bed('tv', .25, 1); await wait(3400); Sc.play('door', 2, .4); await say("You've waited here a very long time.| Longer than tonight."); }
     else if (k.i === 2) { await say(gone ? "You get four steps." : "You get four steps.| Then you hear the feet turn, to follow the sound of you."); await say("You've walked away from this door your whole life. It's never once made you any further from it."); }
     const t = (await write(`Say it through the door. ${gone ? 'Nobody' : cap(P.s)} can${gone ? '' : "'t"} interrupt.`, { max: 400, lines: 4, place: `${N === 'Him' || N === 'Them' ? 'You' : N}, ` })).trim(); S.said.dad = t;
     if (t) { St.go({ gl: .3 }, 50).then(() => St.go({ gl: 0 }, 400)); await say("The wood's warm where your forehead is."); }
-    if (!gone) { await say(`On the other side, somebody breathes in, the way you do before you say something.`, { slow: 1 }); await wait(1900); await say("Then the light goes off."); } else await say("You leave it there on the mat.");
-    clearInterval(feet); Sc.s.off(); Sc.bed('tv', 0, .2); St.go({ az: 0, fade: 0 }, 90); await wait(2200);
+    if (!gone) { await say(`On the other side, somebody breathes in, the way you do before you say something.`, { slow: 1 }); Sc.s.breath(); await wait(3600); await say("Then the light goes off."); } else await say("You leave it there on the mat.");
+    clearInterval(feet); Sc.s.off(); Sc.stop(.15); Sc.bed('tv', 0, .2); St.go({ az: 0, fade: 0 }, 90); await wait(2200);
   }
 
   /* 4 */
@@ -124,7 +124,7 @@ window.Story = (() => {
     if (c.i >= 0) await say(["You knew who it was, though. You always know, in dreams.", "It was hungry, and it was yours, and nobody had told you it was allowed out.", "It came under the doors first. You put towels down.", "And you woke up before the ground. Every time. You've never found out what's down there.", "And everyone else had been told something, and nobody would say what.", "It remembers you."][c.i]);
     const d = await ask("When you were frightened at night, where did you go?", ["To their bed", 'To a brother or a sister', 'Right under the covers', 'As far as their door. Then back again'], { about: 'the one about being frightened at night' }); S.night = d.i;
     if (d.i >= 0) await say(["You remember how warm it was on that side. Some nights that's all home is.", "Two of you in a small bed, being brave at each other.", "If you couldn't see it, it couldn't see you.| You're still using that one.", "You stood there with your hand up.| Working out whether you were worth waking them for."][d.i]);
-    Sc.set('i', .6); Sc.s.creak(3.4); await St.go({ ax: 1, load: .46 }, 3400); await wait(500); await say("The wardrobe's open.", { slow: 1 });
+    Sc.set('i', .6); Sc.s.creak(3.4); await St.go({ ax: 1, load: .46 }, 3400); await wait(500); Sc.s.sting(.5); await say("The wardrobe's open.", { slow: 1 });
     await say("It's been behind you since the hall.| It was behind you for years before that.");
     let a = await ask("It's only standing there.", ['Ask it what it wants', 'Pull the covers up'], { skip: false, quiet: true });
     if (a.i === 1) { await St.go({ fade: 0 }, 700); Sc.s.step(.5); await wait(1000); Sc.s.step(.8); await wait(1100); await say("You count to a hundred.| It's a lot better at waiting than you are.", { slow: 1 }); St.go({ ay: .45 }, 0); await St.go({ fade: 1 }, 1400); }
@@ -173,14 +173,14 @@ window.Story = (() => {
       if (!j) await say(ok ? "That's all it ever was.| You locked it up in you first, and then you couldn't bear to see it walking around in somebody else." : "The ones we can't say about ourselves are the ones we shout about other people.");
     }
     if (S.owned.length > 1) await say("It's a strange thing to hate somebody for.");
-    await St.go({ ax: 1 }, 3000); await say("The one in the glass puts a hand up to its face."); Sc.s.creak(1.8); await St.go({ ay: 1 }, 3000); await wait(700); await say("There's nobody inside the hood.", { slow: 1 }); Sc.stop(2.5);
-    await say("The coat slides down onto the floor and stays there.| You pick it up.||\nIt's a child's coat."); await say("It only looked tall because of the light on the stairs."); await St.go({ fade: 0 }, 2600);
+    await St.go({ ax: 1 }, 3000); await say("The one in the glass puts a hand up to its face."); Sc.s.creak(1.8); await St.go({ ay: 1 }, 3000); await wait(700); Sc.s.sting(.6); await say("There's nobody inside the hood.", { slow: 1 }); Sc.bed('wind', .15, 3); Sc.rest(1.5, 'coat', 12);
+    await say("The coat slides down onto the floor and stays there.| You pick it up.||\nIt's a child's coat."); Sc.play('coat', 4); Sc.bed('wind', 0, 4); await say("It only looked tall because of the light on the stairs."); await St.go({ fade: 0 }, 2600);
   }
 
   /* 7 */
   async function cellar(G) {
     const { say, ask, write, hold, wait, St, Sc } = G; const kid = (t, o) => say(t, { who: 'kid', ...o });
-    await St.set('cellar', 'cellar', { az: 0, fade: 0, load: .58 }); St.air('drops'); Sc.bed('under', .6); const drip = setInterval(() => Math.random() < .5 && Sc.s.drip(), 1900); G.onLeave(() => { clearInterval(drip); Sc.hush(2); }); St.go({ fade: 1 }, 1200); St.go({ az: 1 }, 6000); await wait(2600); Sc.play('cellar', 3);
+    await St.set('cellar', 'cellar', { az: 0, fade: 0, load: .58 }); St.air('drops'); Sc.bed('under', .6); const drip = setInterval(() => Math.random() < .5 && Sc.s.drip(), 1900); G.onLeave(() => { clearInterval(drip); Sc.hush(2); }); St.go({ fade: 1 }, 1200); St.go({ az: 1 }, 6000); Sc.stop(.8); await wait(3600); Sc.play('cellar', 4);
     await say("The bottom.| The water's up to your ankles, and it's cold."); await say("Somebody very small is sitting in the middle of it.");
     const a = await ask("They haven't turned round.", ['\u201cHello.\u201d', 'Sit down next to them', "Stand there. You don't know what to say"], { skip: false, quiet: true }); if (a.i === 1) Sc.s.step(.3); await wait(900); await St.go({ ax: 1 }, 3200); St.go({ ay: .55 }, 9000); await wait(400);
     await kid("You took ages."); await kid(little() ? "I don't know how old I am.| Nobody was counting." : `I'm ${S.age}.| You know that, though.`); await say("You do know that. You know that jumper."); S.name && await kid(`Nobody calls me ${S.name} any more. You stopped answering to it.`);
@@ -190,15 +190,15 @@ window.Story = (() => {
     Sc.set('i', .3); St.go({ ay: 1, by: .6 }, 8000);
     if (S.slow) { await kid(`There was one you took ages on. I was watching.| It was ${S.slow.about}.`); const w = (await write("What was hard about it?", { max: 300, lines: 3, place: "it's only them down here" })).trim(); S.said.hard = w; await kid(w ? "Oh.|| Yeah. Me too." : "You don't have to say.| I was there."); }
     if (S.said.house) { await kid(`They said ${quote(S.said.house)}`); const t = await ask("They're looking at you to see if it's true.", ['\u201cNo. It was never true.\u201d', '\u201cI believed it for a long time.\u201d', '\u201cI still believe it, some days.\u201d'], { skip: false, quiet: true }); await kid(["Never?|| Not even a bit?", "Me too.| But you're big now. You can check.", "Then we should probably both stop."][t.i]); }
-    St.go({ bx: .5, by: .85 }, 3000); await wait(800); Sc.set('i', .45); await kid("Can I ask you something?"); await wait(500); await kid("Was it my fault?", { slow: 1 }); await wait(600);
+    St.go({ bx: .5, by: .85 }, 3000); await wait(800); Sc.set('i', .45); await kid("Can I ask you something?"); Sc.rest(1.8, 'cellar', 16, .5); await wait(1900); await kid("Was it my fault?", { slow: 1 }); await wait(600);
     const why = [S.hadToBe ? { useful: 'But I should have helped more.', happy: "But I couldn't cheer them up. I tried all the voices.", 'the best': "But I came second.", 'no trouble': 'But I was trouble. Loads of times.' }[S.hadToBe] : "But I must have done something.", S.gone ? "But if I'd been better he'd have stayed." : S.care === 1 ? "But I was supposed to look after them." : S.night === 3 ? "But I should've knocked." : "But everyone was always so tired."];
-    await ask("", ["\u201cIt wasn't your fault.\u201d"], { skip: false, quiet: true }); await wait(600); await kid(why[0]); await ask("", ["\u201cIt wasn't your fault.\u201d"], { skip: false, quiet: true }); Sc.set('i', .62); St.go({ aw: .3, by: 1 }, 5000); await wait(900); await kid(why[1]); await ask("Say it slower.", ["\u201cIt wasn't your fault.\u201d"], { skip: false, quiet: true }); Sc.set('i', .8); St.go({ aw: .6 }, 5000); await wait(2600);
+    await ask("", ["\u201cIt wasn't your fault.\u201d"], { skip: false, quiet: true }); await wait(600); await kid(why[0]); await ask("", ["\u201cIt wasn't your fault.\u201d"], { skip: false, quiet: true }); Sc.play('cellar', 5, .62); St.go({ aw: .3, by: 1 }, 5000); await wait(900); await kid(why[1]); await ask("Say it slower.", ["\u201cIt wasn't your fault.\u201d"], { skip: false, quiet: true }); Sc.set('i', .8); St.go({ aw: .6 }, 5000); await wait(2600);
     await say("They don't argue this time."); await say("You both sit there for a bit.| It takes a while for a thing like that to go in.");
     if (!S.need) { S.need = real(await write("There was a thing somebody should have said to them. What was it?", { max: 160, lines: 2, place: 'the exact words', skip: "I don't know the words" })); if (!S.need) { const n = await ask("Then pick one. Any of them will do.", ["I'm proud of you", "I'm sorry", "I love you. You don't have to do anything", "You're safe now"], { skip: false }); S.need = ["I'm proud of you.", "I'm sorry.", "I love you. You don't have to do anything.", "You're safe now."][n.i]; } }
     else { await say(S.noMum ? "You remember what you wanted somebody to say, up there in the kitchen." : `You remember what ${S.mum ? S.mum.n : 'nobody'} was supposed to say, up there in the kitchen.`); await say("Nobody else is coming down here to say it.| It's you.||\nIt was always going to be you.", { slow: 1 }); }
     Sc.set('i', .9); await hold('Tell them. Out loud, if you can.', quote(S.need), 3600, { on: v => St.go({ hold: v * .5 }, 0) }); St.go({ hold: 0 }, 800); St.go({ bx: 1, aw: 1 }, 2600); Sc.set('i', 1); await wait(3400);
     await kid("Say it again.", { slow: 1 }); await hold('Again.', quote(S.need), 3600, { on: v => St.go({ hold: v * .5 }, 0) }); St.go({ hold: 0 }, 800); St.go({ bz: .75, bw: 1 }, 3600); await wait(3600); await ask("They're holding out a hand.", ['Take it'], { skip: false, quiet: true }); St.go({ zoom: 1.6 }, 5000); await say("It's so small.| You'd forgotten how small you were."); await say("All of that happened to somebody this size.", { slow: 1 });
-    await kid("It's heavy, all this.| Can we put it down now?"); Sc.stop(3); await St.go({ fade: 0 }, 2600); clearInterval(drip);
+    await kid("It's heavy, all this.| Can we put it down now?"); Sc.set('i', .35); await St.go({ fade: 0 }, 2600); clearInterval(drip);
   }
 
   /* 8 */
@@ -211,26 +211,26 @@ window.Story = (() => {
     await say("Now breathe in, all the way down.| When you can't hold any more, let go. Make a noise. Nobody's asleep.");
     const line = ["Breathe in, and hold.", "Again. Further down this time.", "All of it."]; const after = ["That was the polite one.", S.banned ? `That was ${S.banned}. It's allowed in here.` : "There it is.", ''];
     for (let n = 1; n <= 3; n++) {
-      Sc.set('i', n / 3); await breathe(line[n - 1], 4200 + n * 500, n); Sc.breathOut(n); Sc.play('release', .05, n); St.go({ hold: 0, ay: 0 }, 160); St.go({ flash: .5 + n * .12 }, 0); St.go({ flash: 0 }, 1500, 'out'); St.go({ az: 1 }, 0); St.go({ az: 0 }, 2600, 'out'); St.go({ ax: n, load: [.8, .6, .38, 0][n] }, 1600, 'out'); St.burst(80 + n * 70); St.words(L[n - 1], .7 + n * .35); G.shake(n);
+      if (n === 1) Sc.stop(2.2); else Sc.set('i', n / 3); await breathe(line[n - 1], 4200 + n * 500, n); Sc.breathOut(n); Sc.play('release', .05, n); St.go({ hold: 0, ay: 0 }, 160); St.go({ flash: .5 + n * .12 }, 0); St.go({ flash: 0 }, 1500, 'out'); St.go({ az: 1 }, 0); St.go({ az: 0 }, 2600, 'out'); St.go({ ax: n, load: [.8, .6, .38, 0][n] }, 1600, 'out'); St.burst(80 + n * 70); St.words(L[n - 1], .7 + n * .35); G.shake(n);
       if (n === 3) { St.palette('releaseGold', 2600); St.air('embers'); St.go({ aw: .55 }, 9000); }
       await wait(n === 3 ? 9000 : 6600); if (after[n - 1]) await say(after[n - 1]);
     }
-    await say("Let it come.", { auto: 5200, slow: 1 }); await say("That's years, that is.", { auto: 5200, slow: 1 }); if (S.name) await say(`${S.name}.| Look up.`, { auto: 4600, slow: 1 }); else await say("Look up.", { auto: 4200, slow: 1 }); St.go({ aw: 1 }, 7000); await say("There's no ceiling any more.", { auto: 5600, slow: 1 }); await say("Stay as long as you like.", { slow: 1 }); Sc.stop(5); St.go({ flash: .5 }, 3000); await St.go({ fade: 0 }, 3600); St.air(null); await wait(700);
+    await say("Let it come.", { auto: 5200, slow: 1 }); await say("That's years, that is.", { auto: 5200, slow: 1 }); if (S.name) await say(`${S.name}.| Look up.`, { auto: 4600, slow: 1 }); else await say("Look up.", { auto: 4200, slow: 1 }); St.go({ aw: 1 }, 7000); Sc.play('after', 6); await say("There's no ceiling any more.", { auto: 5600, slow: 1 }); await say("Stay as long as you like.", { slow: 1 }); Sc.stop(4.5); St.go({ flash: .5 }, 3000); await St.go({ fade: 0 }, 3600); St.air(null); await wait(3200);
   }
 
   /* 9 */
   async function up(G) {
     const { say, ask, write, pick, wait, St, Sc } = G; const kid = (t, o) => say(t, { who: 'kid', ...o });
-    await St.set('stairs', 'stairsUp', { ay: 1, az: .5, fade: 0, load: 0 }); Sc.play('climb', 2); G.steps(true); St.go({ ax: 11 }, 30000, 'lin'); St.go({ az: 1 }, 14000); St.go({ fade: 1 }, 2600);
+    await St.set('stairs', 'stairsUp', { ay: 1, az: .5, fade: 0, load: 0 }); Sc.play('climb', 5); G.steps(true); St.go({ ax: 11 }, 30000, 'lin'); St.go({ az: 1 }, 14000); St.go({ fade: 1 }, 2600);
     await say("You carry them up.| Arms round your neck, cold feet, chin on your shoulder."); await kid("You're really tall."); await say("They weigh nothing.| It was everything on top of them that was heavy."); G.steps(false); await St.go({ fade: 0 }, 1500);
-    if (!S.shut.dream) { await St.set('bedroom', 'kitchenDay', { az: 1, fade: 0, load: 0 }); await St.go({ fade: 1 }, 2000); await kid("There's just coats in it."); await say("There are.| There's just coats."); }
+    if (!S.shut.dream) { await St.set('bedroom', 'kitchenDay', { az: 1, fade: 0, load: 0 }); Sc.set('i', .35); await St.go({ fade: 1 }, 2000); await kid("There's just coats in it."); await say("There are.| There's just coats."); }
     S.loved = real(await write("\u201cWhat did we used to love, before you got embarrassed about it?\u201d", { kid: true, max: 90, lines: 1, place: 'drawing horses, football stickers, singing\u2026' })); await kid(S.loved ? `${cap(near(S.loved))}!|| Can we do that? Can we do it this week?` : "We could find something new, then."); await St.go({ fade: 0 }, 1300);
-    if (!S.shut.dad) { await St.set('door', 'doorDay', { az: 0, aw: 1, fade: 0, load: 0 }); await St.go({ fade: 1 }, 1800); Sc.s.creak(2); await St.go({ az: 1 }, 3000); await say("The door's open.| It's a chair, and a window.||\nIt was only ever a room."); if (!S.hands) await say("Somebody was probably small in there once, too, and nobody came.| That's a reason. It isn't an excuse, and you don't have to make it one."); await say("You don't have to forgive anyone tonight.| You just don't have to live in here any more."); await St.go({ fade: 0 }, 1300); }
-    if (!S.shut.mum) { await St.set('kitchen', 'kitchenDay', { az: 1, aw: 1, fade: 0, load: 0 }); await St.go({ fade: 1 }, 1800); await kid("The sun comes in here!"); await say("It did that every morning. You were both just too worried to see it."); }
+    if (!S.shut.dad) { await St.set('door', 'doorDay', { az: 0, aw: 1, fade: 0, load: 0 }); Sc.bed('wind', .15, 3); Sc.rest(2, 'emptyroom', 13); await St.go({ fade: 1 }, 1800); Sc.s.creak(2); await St.go({ az: 1 }, 3000); await say("The door's open.| It's a chair, and a window.||\nIt was only ever a room."); Sc.play('emptyroom', 4); Sc.bed('wind', 0, 4); if (!S.hands) await say("Somebody was probably small in there once, too, and nobody came.| That's a reason. It isn't an excuse, and you don't have to make it one."); await say("You don't have to forgive anyone tonight.| You just don't have to live in here any more."); await St.go({ fade: 0 }, 1300); }
+    if (!S.shut.mum) { await St.set('kitchen', 'kitchenDay', { az: 1, aw: 1, fade: 0, load: 0 }); Sc.play('morning', 3); await St.go({ fade: 1 }, 1800); await kid("The sun comes in here!"); await say("It did that every morning. You were both just too worried to see it."); }
     S.eat = real(await write("\u201cCan we have breakfast after? What are we having?\u201d", { kid: true, max: 60, lines: 1, place: 'pancakes, mango, cold pizza\u2026', skip: 'You choose' })); await kid(S.eat ? "With loads of it." : "Toast.| With too much butter."); 
     S.call = cap(real(await write("\u201cIs there somebody who's nice to us?\u201d", { kid: true, max: 40, lines: 1, place: 'a name', skip: "I'm not sure" }))); await kid(S.call ? `I like ${S.call}.| You should tell them stuff.` : "There's you now, though.| And we can go and find one. There are loads of people."); await St.go({ fade: 0 }, 1300);
-    await St.set('hall', 'hall', { ax: -9, ay: S.mask, bw: .8, fade: 0, load: 0 }); St.palette('kitchenDay', 0); await St.go({ fade: 1 }, 1800); const m = await ask(`You've still got the ${MASK[S.mask]} face in your hand.`, ['Hang it back up', "Put it in a pocket. I'll want it for work", 'Give it to them to play with'], { skip: false, quiet: true }); if (m.i === 0) St.go({ ay: -9 }, 0); await say(["It looks smaller, up there with the others.", "That's all it was ever for.| You can take it off when you get in.", "They put it on upside down.| It's the funniest thing you've seen in years."][m.i]);
-    S.stay = (await pick("\u201cWhat else is there? What haven't we seen yet?\u201d Choose as many as you like.", ['A song I haven\'t heard yet', "Somebody I haven't met", 'The sea, at night', 'A dog, probably', 'My own front door', 'Being properly good at something', 'Snow', 'Laughing until it hurts', 'Being old, with stories', 'Being somebody\'s safe place'], 10, true)); await kid(S.stay.length > 4 ? "That's LOADS.| We'd better get going." : S.stay.length ? "That's enough to be going on with." : "It's a surprise, then.| I like surprises."); await kid("Is that the door?"); await St.go({ fade: 0 }, 1800);
+    await St.set('hall', 'hall', { ax: -9, ay: S.mask, bw: .8, fade: 0, load: 0 }); St.palette('kitchenDay', 0); Sc.play('climb', 4, .6); await St.go({ fade: 1 }, 1800); const m = await ask(`You've still got the ${MASK[S.mask]} face in your hand.`, ['Hang it back up', "Put it in a pocket. I'll want it for work", 'Give it to them to play with'], { skip: false, quiet: true }); if (m.i === 0) St.go({ ay: -9 }, 0); await say(["It looks smaller, up there with the others.", "That's all it was ever for.| You can take it off when you get in.", "They put it on upside down.| It's the funniest thing you've seen in years."][m.i]);
+    Sc.set('i', 1); S.stay = (await pick("\u201cWhat else is there? What haven't we seen yet?\u201d Choose as many as you like.", ['A song I haven\'t heard yet', "Somebody I haven't met", 'The sea, at night', 'A dog, probably', 'My own front door', 'Being properly good at something', 'Snow', 'Laughing until it hurts', 'Being old, with stories', 'Being somebody\'s safe place'], 10, true)); await kid(S.stay.length > 4 ? "That's LOADS.| We'd better get going." : S.stay.length ? "That's enough to be going on with." : "It's a surprise, then.| I like surprises."); await kid("Is that the door?"); await St.go({ fade: 0 }, 1800);
   }
   const STAY = ["a song we haven't heard yet", "somebody we haven't met", 'the sea at night', 'probably a dog', 'our own front door', 'being properly good at something', 'snow', 'laughing until it hurts', 'being old with stories', "being somebody's safe place"];
 
@@ -240,7 +240,7 @@ window.Story = (() => {
     await wait(1200); await say("It's stopped raining."); await kid("Was it like this the whole time?"); await say("Every single morning.| You were downstairs."); await wait(1600);
     const f = await ask("\u201cAre you going to forget about me again?\u201d", ['\u201cNo.\u201d', '\u201cI might. Come and get me if I do.\u201d', '\u201cNever. Hold on tight.\u201d'], { skip: false, quiet: true, kid: true }); await kid(["Promise.|| No, do it properly. With the finger.", "OK.| I'll knock three times.", "I am."][f.i]); await wait(800);
     Sc.set('i', .6); await say("You got all the way here with nobody telling you how.| You were frightened, and tired, and you kept getting up. Do you know how much that is?"); await say("There are people who are glad you exist, and some of them you haven't met.| There are mornings with your name on them."); await say("What happened to you happened.| It's a floor of the house now. You've got a whole house."); Sc.set('i', 1); St.go({ ax: .72 }, 16000);
-    await kid("Where do I go now?"); await ask("", ['\u201cHome.\u201d You put a hand on your chest.'], { skip: false, quiet: true }); await St.go({ az: 1 }, 5200); await wait(600); await say("There you are.", { slow: 1 }); await wait(1400);
+    await kid("Where do I go now?"); await ask("", ['\u201cHome.\u201d You put a hand on your chest.'], { skip: false, quiet: true }); await St.go({ az: 1 }, 5200); Sc.stop(3); await wait(2400); await say("There you are.", { slow: 1 }); await wait(1400);
     await say("There's a tune that's been following you all night.| It always stops one note before the end."); const ms = Sc.almost(); await wait(ms); await tap("Finish it."); Sc.last(); St.go({ flash: .55 }, 0); St.go({ flash: 0 }, 5000, 'out'); St.go({ ax: 1 }, 9000, 'out'); St.burst(260); await wait(8200);
   }
 
