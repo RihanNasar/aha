@@ -59,7 +59,7 @@ window.Stage = (() => {
   /* The player's own words come apart letter by letter and go. */
   function words(text, power = 1) {
     const font = 14, cols = Math.max(12, Math.floor(rw * .8 / 7.2)), out = []; let row = '';
-    for (const w of text.replace(/\s+/g, ' ').trim().slice(0, 420).split(' ')) { if ((row + ' ' + w).length > cols) { out.push(row); row = w; } else row = row ? row + ' ' + w : w; } if (row) out.push(row);
+    for (const w of text.replace(/\s+/g, ' ').trim().slice(0, 420).split(' ').flatMap(w => w.length > cols ? w.match(new RegExp(`.{1,${cols}}`, 'gu')) : [w])) { if ((row + ' ' + w).length > cols) { out.push(row); row = w; } else row = row ? row + ' ' + w : w; } if (row) out.push(row);
     const rows = out.slice(0, 11), y0 = rh * .40 - rows.length * 6.5; let k = 0;
     rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === ' ') return; const s = new PIXI.Text({ text: ch, style: { fontFamily: 'DotGothic16, monospace', fontSize: font, fill: 0xffffff }, resolution: 1, textureStyle: { scaleMode: 'nearest' } }); s.anchor.set(.5); s.tint = 0xff30ff; s.position.set(rw / 2 + (i - r.length / 2 + .5) * 7.2, y0 + j * 13); const a = Math.atan2(s.y - rh * .42, s.x - rw / 2) + R(-.5, .5); s.o = { wait: .5 + k++ * .006 + R(0, .5), vx: Math.cos(a) * R(20, 70) * power, vy: Math.sin(a) * R(10, 40) * power - R(20, 70) * power, life: R(1.8, 3.6), spin: R(-3, 3), g: -26 * power }; parts.addChild(s); flying.push(s); }));
   }

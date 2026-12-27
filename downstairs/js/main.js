@@ -22,8 +22,8 @@
     });
     const say = async (text, o = {}) => { await type(text, o); if (tk.dead) return never; if (o.auto) { await Promise.race([wait(o.auto), new Promise(r => advance = r)]); advance = null; return; } set({ more: true }); await new Promise(r => advance = r); advance = null; set({ more: false }); };
     const ask = async (q, list, o = {}) => {
-      if (q) await type(q, o); else set({ opts: null, form: null }); if (tk.dead) return never; const t0 = performance.now(); if (!paused) Stage.go({ zoom: Stage.D.zoom + .05 }, 9000);
-      const i = await new Promise(r => set({ opts: { list, cols: o.cols, skip: o.skip !== false && !o.quiet, hover: o.hover, pick: r, id: Math.random() } })); const ms = performance.now() - t0; if (tk.dead) return never;
+      if (q) await type(q, o); else set({ opts: null, form: null }); if (tk.dead) return never; let ms = 0; const tick = d => { ms += d; }; clocks.add(tick); tk.off.push(() => clocks.delete(tick)); if (!paused) Stage.go({ zoom: Stage.D.zoom + .05 }, 9000);
+      const i = await new Promise(r => set({ opts: { list, cols: o.cols, skip: o.skip !== false && !o.quiet, hover: o.hover, pick: r, id: Math.random() } })); clocks.delete(tick); if (tk.dead) return never;
       if (o.about && ms > 6500 && ms < 240000 && (!S.slow || ms > S.slow.ms)) S.slow = { ms, about: o.about }; set({ opts: null }); return { i, ms };
     };
     const pick = async (q, list, max, any) => { await type(q, {}); if (tk.dead) return never; const r = await new Promise(r => set({ opts: { list, cols: 2, multi: max, any, pick: r, id: Math.random() } })); set({ opts: null }); return r; };
@@ -49,7 +49,7 @@
   }
   let at = 0;
   const leave = quit => { if (!token) return; token.dead = true; token.quit = quit; pause(false); token.leave(); };
-  function pause(v) { paused = v; Stage.pause(v); Score.suspend(v); set({ pause: v }); }
+  function pause(v) { paused = v; Stage.pause(v); Score.suspend(v); set({ pause: v }); if (!v) setTimeout(() => document.querySelector('.talk :is(input, textarea, .hold, .opt)')?.focus({ preventScroll: true })); }
   async function home() { leave(true); Score.stop(1.5); Score.hush(1.5); set({ screen: 'title', line: null, opts: null, form: null, held: null, dots: false, copied: false }); Story.blank(); Stage.air(null); await new Promise(r => setTimeout(r, 1000)); await Stage.set('outside', 'outside', { fade: 0, load: .06, zoom: 1.15 }); Stage.go({ fade: 1 }, 2200); }
 
   /* ---- the words on the screen */
@@ -69,7 +69,7 @@
   }
   function Form() {
     const f = ui.form, [v, setV] = useState(''), ref = useRef(); useEffect(() => { setV(''); ref.current?.focus({ preventScroll: true }); }, [f?.id]); if (!f) return null; const one = (f.lines || 1) === 1, end = () => v.trim() && f.done(v);
-    const p = { ref, value: v, maxLength: f.max, placeholder: f.place, 'aria-label': ui.line?.text || 'Your words', autoComplete: 'off', spellCheck: false, onChange: e => { setV(e.target.value); if (f.big) Stage.go({ ax: Math.min(.6, e.target.value.length / 600) }, 500); }, onKeyDown: e => { e.stopPropagation(); if (e.key === 'Enter' && (one || e.ctrlKey || e.metaKey)) { e.preventDefault(); end(); } } };
+    const p = { ref, value: v, maxLength: f.max, placeholder: f.place, 'aria-label': ui.line?.text || 'Your words', autoComplete: 'off', spellCheck: false, onChange: e => { setV(e.target.value); if (f.big) Stage.go({ ax: Math.min(.6, e.target.value.length / 600) }, 500); }, onKeyDown: e => { if (e.key !== 'Escape') e.stopPropagation(); if (e.key === 'Enter' && (one || e.ctrlKey || e.metaKey)) { e.preventDefault(); end(); } } };
     return html`<div className=${'form' + (f.big ? ' big' : '')}>${one ? html`<input type="text" ...${p} />` : html`<textarea rows=${f.lines} ...${p}></textarea>`}<div className="row"><button className="opt" disabled=${!v.trim()} onClick=${end}>${f.big ? "That's all of it" : one ? 'Yes' : 'Say it'}</button><button className="opt leave" onClick=${() => f.done('')}>${f.skip || 'Leave this one'}</button></div></div>`;
   }
   function Hold() {
@@ -94,11 +94,11 @@
     if (step === 3) return html`<main className="note" tabIndex="-1" ref=${box}><p>Good. Go and be somewhere warm.</p><p>The house isn't going anywhere, and you don't owe it a visit. If tonight's a bad one, there are people awake to talk to at <${Help} />.</p><div className="opts"><button className="opt" onClick=${() => setStep(0)}>Back to the start</button></div></main>`;
     if (step === 1) return html`<main className="note" tabIndex="-1" ref=${box}><h2>Before the door opens</h2><p>This one asks about parents, love, shame and anger, and it doesn't ask gently. There are hints of violence at home. Some of it may hurt.</p><p>You can leave any question, or stop and breathe, whenever you want. What you write isn't saved or sent anywhere. It's gone when you close the page.</p><p>It's a game, so it can't look after you the way a person can. If tonight's already hard, keep it for another night.</p><div className="opts"><button className="opt" onClick=${() => setStep(2)}>I'm all right to go in</button><button className="opt" onClick=${() => setStep(3)}>Not tonight</button></div></main>`;
     const D = [['mum', 'The kitchen', 'whoever was at the sink'], ['dad', 'The door at the end', 'fathers, and anger'], ['dream', 'The bedroom', 'nightmares'], ['love', 'The double bed', 'the ones who hurt you'], ['mirror', 'The mirror', "what you can't stand"]];
-    return html`<main className="note" tabIndex="-1" ref=${box}><h2>Some doors can stay shut</h2><p>Choose any room you don't want to go into tonight. You'll walk straight past it.</p><div className="opts doors">${D.map(([k, a, b]) => html`<button key=${k} className=${'opt' + (shut[k] ? ' on' : '')} aria-pressed=${!!shut[k]} onClick=${() => setShut({ ...shut, [k]: !shut[k] })}>${a}<small>${shut[k] ? 'staying shut' : b}</small></button>`)}<button className="opt done" onClick=${async () => { Object.assign(S.shut, shut); await Stage.go({ fade: 0 }, 1400); walk(0); }}>${Object.values(shut).some(Boolean) ? 'Go in, and leave those' : 'Go in, and open everything'}</button></div></main>`;
+    return html`<main className="note" tabIndex="-1" ref=${box}><h2>Some doors can stay shut</h2><p>Choose any room you don't want to go into tonight. You'll walk straight past it.</p><div className="opts doors">${D.map(([k, a, b]) => html`<button key=${k} className=${'opt' + (shut[k] ? ' on' : '')} aria-pressed=${!!shut[k]} onClick=${() => setShut({ ...shut, [k]: !shut[k] })}>${a}<small>${shut[k] ? 'staying shut' : b}</small></button>`)}<button className="opt done" onClick=${async () => { S.shut = { ...shut }; await Stage.go({ fade: 0 }, 1400); walk(0); }}>${Object.values(shut).some(Boolean) ? 'Go in, and leave those' : 'Go in, and open everything'}</button></div></main>`;
   }
   function Letter() {
     const box = useRef(); useEffect(() => { box.current?.focus({ preventScroll: true }); }, []); const L = ui.letter;
-    const copy = async () => { try { await navigator.clipboard.writeText(L.join('\n\n')); set({ copied: 'Copied' }); } catch { const r = document.createRange(); r.selectNodeContents(box.current.querySelector('article')); getSelection().removeAllRanges(); getSelection().addRange(r); set({ copied: 'Selected. Copy it from here' }); } };
+    const copy = async () => { try { await navigator.clipboard.writeText(L.join('\n\n')); set({ copied: 'Copied' }); } catch { const r = document.createRange(); r.selectNodeContents(box.current.querySelector('article')); getSelection().removeAllRanges(); getSelection().addRange(r); let ok = false; try { ok = document.execCommand('copy'); } catch { } set({ copied: ok ? 'Copied' : 'Selected. Copy it from here' }); } };
     return html`<main className="after" tabIndex="-1" ref=${box}><article>${L.map((t, i) => html`<p key=${i}>${t}</p>`)}</article><div className="opts two"><button className="opt" onClick=${copy}>${ui.copied || 'Copy the letter'}</button><button className="opt" onClick=${home}>Back to the start</button></div>
       <section><p>Drink some water. Put your feet flat on the floor and find five things you can see. ${S.call ? `Then text ${S.call}. It can just say hello.` : 'Then text somebody. It can just say hello.'}</p><p>If something came up that feels too big to hold by yourself, you shouldn't have to. You can find someone to talk to, free, wherever you live, at <${Help} />.</p><p className="fine">The letter is only here on this page, so copy it if you want to keep it. Piano: Salamander Grand by Alexander Holm (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>). Strings and horn: tonejs-instruments (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>). Both trimmed and re-encoded.</p></section></main>`;
   }
@@ -113,7 +113,7 @@
     return html`<${React.Fragment}>
       <header>${play && html`<button onClick=${() => pause(true)}>Stop for a minute</button>`}<button aria-pressed=${ui.muted} onClick=${() => { Score.mute(!ui.muted); set({ muted: !ui.muted }); }}>${ui.muted ? 'Sound is off' : 'Sound is on'}</button><claude-share></claude-share></header>
       ${ui.screen === 'title' && html`<${Title} />`}${ui.screen === 'letter' && html`<${Letter} />`}
-      ${play && html`<main className="play" onClick=${e => { if (!e.target.closest('button,input,textarea,a')) go(e); }}><div className="talk">${ui.dots && html`<div className="dots" aria-hidden="true"><b></b><b></b><b></b></div>`}<${Line} /><${Options} /><${Form} /><${Hold} /></div></main>`}
+      ${play && html`<main className="play" inert=${ui.pause ? '' : undefined} onClick=${e => { if (!e.target.closest('button,input,textarea,a')) go(e); }}><div className="talk">${ui.dots && html`<div className="dots" aria-hidden="true"><b></b><b></b><b></b></div>`}<${Line} /><${Options} /><${Form} /><${Hold} /></div></main>`}
       ${ui.pause && html`<${Pause} />`}</${React.Fragment}>`;
   }
 

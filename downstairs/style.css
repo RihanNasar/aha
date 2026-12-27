@@ -1,6 +1,6 @@
 :root { --p0: #0a0d1a; --p1: #1c2440; --p2: #3f4c70; --p3: #8d97a8; --p4: #e6e2cf; --h1: #c9702c; --h2: #ffd98a; --c1: #274a63; --c2: #6d9cab; --side: max(22px, env(safe-area-inset-left)); }
 * { box-sizing: border-box; margin: 0; }
-html, body { height: 100%; overflow: hidden; background: var(--p0); color: var(--p4); font: clamp(20px, 1.05vw + 1.05vh, 27px)/1.55 DotGothic16, 'MS Gothic', monospace; -webkit-font-smoothing: none; overscroll-behavior: none; }
+html, body { height: 100%; overflow: hidden; background: var(--p0); color: var(--p4); font: clamp(20px, 1.05vw + 1.05vh, 27px)/1.55 DotGothic16, 'MS Gothic', monospace; -webkit-font-smoothing: none; overscroll-behavior: none; overflow-wrap: anywhere; }
 button, input, textarea { font: inherit; color: inherit; }
 #stage { position: fixed; inset: 0; } #stage canvas { display: block; image-rendering: pixelated; }
 #ui { position: fixed; inset: 0; }
