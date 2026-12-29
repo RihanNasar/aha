@@ -265,7 +265,7 @@ src.dawn = `
 float person(vec2 p,float h,float hs,float w){p/=h;p.x+=.006*sin(T*.9);vec2 q=p-vec2(0,.91);float d=length(q*vec2(1.12,1.))-.078*hs;d=min(d,length(q-vec2(-.012,.012))-.08*hs);d=min(d,bx2(p-vec2(0,.80),vec2(.028,.05)));
  float t=clamp((p.y-.34)/.44,0.,1.);float hw=mix(.150,.108,t)*w+.008*sin(p.y*30.+T)*(1.-t);d=min(d,max(abs(p.x)-hw,abs(p.y-.56)-.215)-.012);d=min(d,length((p-vec2(0,.765))*vec2(.62,1.4))-.075*w);
  d=min(d,cap2(p,vec2(.055,.36),vec2(.062,.02),.036));d=min(d,cap2(p,vec2(-.055,.36),vec2(-.062,.02),.036));d=min(d,cap2(p,vec2(-.115*w,.74),vec2(-.155*w,.44),.034));return d*h*.8;}
-vec3 scene(vec2 u){float sun=uA.x;vec2 sp=vec2(.16,-.10+.3*sun);u+=vec2(uM.x*.02,-uM.y*.012);float hz=-.02;float day=S(0.,1.,sun);
+vec3 scene(vec2 u){u*=1.25/uZoom;float sun=uA.x;vec2 sp=vec2(.16,-.10+.3*sun);u+=vec2(uM.x*.02,-uM.y*.012);float hz=-.02;float day=S(0.,1.,sun);
  float d=length(u-sp);float y=u.y-hz;float g=mix(.17,.74,day)*exp(-1.25*max(y,0.))+.06+.16*day;g+=(.5*exp(-3.2*d)+.34*exp(-9.*d))*day;float w=(.55*exp(-2.1*d)+.25*exp(-5.*abs(y)))*S(.0,.5,sun);
  // clouds lit from underneath
  vec2 q=vec2(u.x*1.5+T*.006,y*4.4/(1.+y*1.3));float c1=fb(q*2.2+3.),c2=fb(q*2.2+3.+normalize(sp-u+1e-3)*.14);float cl=S(.46,.72,c1)*S(.02,.2,y);float edge=clamp((c1-c2)*5.+.45,0.,1.);g=mix(g,mix(.12,.36,day)+edge*.66*day,cl*.85);w=mix(w,edge*.8*day,cl*.7);

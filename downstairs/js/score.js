@@ -37,7 +37,8 @@ window.Score = (() => {
     // a long stone room
     const len = ac.sampleRate * 5.2, ir = ac.createBuffer(2, len, ac.sampleRate);
     for (let c = 0; c < 2; c++) { const a = ir.getChannelData(c); let y = 0; for (let i = 0; i < len; i++) { const t = i / len, k = .12 + .7 * (1 - t) ** 2; y += k * ((Math.random() * 2 - 1) - y); a[i] = y * (1 - t) ** 2.6 * Math.min(1, i / 900); } }
-    const cv = ac.createConvolver(); cv.buffer = ir; wet = ac.createGain(); wet.gain.value = .72; mus.connect(wet); rv = ac.createBiquadFilter(); rv.type = 'highpass'; rv.frequency.value = 170; rv.connect(cv); wet.connect(rv); // no mud in the reverb, so the low notes stay clear const wg = ac.createGain(); wg.gain.value = 1.5; cv.connect(wg).connect(out);
+    const cv = ac.createConvolver(); cv.buffer = ir; wet = ac.createGain(); wet.gain.value = .72; mus.connect(wet); rv = ac.createBiquadFilter(); rv.type = 'highpass'; rv.frequency.value = 170; rv.connect(cv); wet.connect(rv); // no mud in the reverb, so the low notes stay clear
+    const wg = ac.createGain(); wg.gain.value = .5; cv.connect(wg).connect(out);
     sfx = ac.createGain(); sfx.connect(out); const sw = ac.createGain(); sw.gain.value = .3; sfx.connect(sw).connect(rv);
     setInterval(tick, 110);
     await fetched;
@@ -90,7 +91,7 @@ window.Score = (() => {
     const len = Math.min(o.d || 1e3, b.duration / rate); g.gain.setValueAtTime(o.a ? 0 : v, t); if (o.a) g.gain.linearRampToValueAtTime(v, t + o.a); if (o.d) { g.gain.setValueAtTime(v, t + Math.max(o.a || 0, len - (o.r ?? .5))); g.gain.linearRampToValueAtTime(0, t + len); } x = x.connect(g);
     if (o.pos) { const p = ac.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'linear'; p.rolloffFactor = 0; [p.positionX.value, p.positionY.value, p.positionZ.value] = o.pos; x = x.connect(p); } else if (o.pan) { const p = ac.createStereoPanner(); p.pan.value = o.pan; x = x.connect(p); }
     if (o.to) x.connect(o.to); else { const d = ac.createGain(), w = ac.createGain(); d.gain.value = o.far ? .75 : 1; w.gain.value = o.rev ?? (o.far ? .8 : .12); x.connect(d).connect(sfx); x.connect(w).connect(rv); }
-    s.start(t); s.stop(t + len + .1); return true;
+    s.start(t, o.off || 0); s.stop(t + len + .1); return true;
   }
   function loop(n, to, rate = 1) { const b = rec[n]; if (!b) return null; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = true; s.loopStart = .12; s.loopEnd = .12 + Math.round(b.duration - .3); s.playbackRate.value = rate; g.gain.value = 0; s.connect(g).connect(to); s.start(ac.currentTime, .12 + Math.random() * (s.loopEnd - 1)); return { s, g }; }
   function duck(to = .3, hold = 1.5, back = 1.8) { const t = ac.currentTime, p = mus.gain; p.cancelScheduledValues(t); p.setTargetAtTime(to, t, .05); p.setTargetAtTime(1, t + hold, back / 3); }
@@ -132,16 +133,16 @@ window.Score = (() => {
   // drone: [recording, level, how much more as X.i rises, speed]. haunt: what else might happen, and how often in seconds
   const CUES = {
     rain: {
-      bpm: 60, n: 3, tape: .002, cut: 7500, drone: [['d_voice', .24, 0]], haunt: { gap: [13, 22], list: ['bowed', 'creak'] }, bar(k, t, b) {
+      bpm: 60, n: 3, tape: .002, cut: 7500, drone: [['d_voice', .24, 0]], haunt: { gap: [13, 22], list: ['bowed'] }, bar(k, t, b) {
         const j = k % 11; if (k % 4 === 0) { saw(M('D1'), t, b * 11, .05, { f0: 140, f1: 340 }); bow('b', M('D2'), t, b * 10, .15, { a: 2 }); pno(M('D2') - 12, t, 6, .5); }
         if (j < 8) TH.min[j].forEach(([s, d, m]) => box(m + 12, t + s * b, .1)); if (k > 3 && k % 4 === 2) bow('c', M(k % 8 === 2 ? 'Eb2' : 'C#2'), t, b * 5, .13, { a: 1.6 }); if (j === 8) { strike(t, .3); slide('v', M('D6'), M('Eb6'), t, 5, .035); trem('v', M('A5'), t, b * 7, .03, { pan: .5 }); }
       }
     },
     hall: {
-      bpm: 58, n: 4, tape: .001, cut: 9000, drone: [['d_terror', .15, .22], ['d_voice', .16, .1]], haunt: { gap: [9, 16], list: ['above', 'floor', 'knock', 'creak', 'whisper'] }, bar(k, t, b) {
+      bpm: 58, n: 4, tape: .001, cut: 9000, drone: [['d_terror', .15, .22], ['d_voice', .16, .1]], haunt: { gap: [9, 16], list: ['above', 'floor'] }, bar(k, t, b) {
         const j = k % 6, i = X.i; if (j % 2 === 0) { const r = M(['D2', 'Bb1', 'G1'][j / 2]); pno(r, t, b * 7, .55); pno(r - (r > 33 ? 12 : 0), t, b * 7, .4); bow('b', r, t, b * 7.5, .2, { a: 1.8 }); bow('c', r + 13, t + b * 2, b * 5, .06 + i * .08, { a: 2 }); }
         if (j === 1) TH.min[0].forEach(([s, d, m]) => pno(m, t + s * b * 1.1 + hum(), 2, .34)); if (j === 3) pno(M('F5'), t + b, 3, .3); if (j === 4) [['E5', 0], ['D5', 2]].forEach(([n, s]) => pno(M(n), t + s * b, 3, .28));
-        if (j === 5) { slide('v', M('C6'), M('C#6'), t, b * 4, .035); trem('v', M('G5'), t, b * 4, .03, { pan: -.5 }); } if (k % 12 === 6) strike(t, .28); if (i > .5) { heart(t, .3, .55); heart(t + 2 * b, .3, .5); }
+        if (j === 5) { slide('v', M('C6'), M('C#6'), t, b * 4, .035); trem('v', M('G5'), t, b * 4, .03, { pan: -.5 }); } if (k % 12 === 6) strike(t, .28);
       }
     },
     stairs: { // the bass goes down a step every bar, and so do you
@@ -154,7 +155,7 @@ window.Score = (() => {
     kitchen: {
       bpm: 60, n: 3, tape: .0034, cut: 7000, drone: [['d_bowed', .1, .32], ['d_voice', .12, .1]], haunt: { gap: [11, 19], list: ['floor', 'above', 'water', 'creak'] }, bar(k, t, b) {
         const j = k % 10, i = X.i; if (j < 8) { TH.min[j].forEach(([s, d, m]) => box(m + 12, t + s * b, .085, { det: k > 9 ? rnd(-28, 12) : -8 })); if (k > 3) CH.min[j][1].forEach((m, q) => pno(m, t + (q ? 1 : 0) * b + q * .02, 1.4, .18)); if (k > 3) { pno(CH.min[j][0], t, b * 2.6, .42); bow('b', CH.min[j][0] + (CH.min[j][0] < 31 ? 12 : 0), t, b * 2.8, .12 + i * .12, { a: .4 }); } }
-        if (k % 5 === 2) trem('v', M('E6'), t, b * 13, .022 + i * .045, { a: 4 }); if (k % 5 === 4) { trem('v', M('Eb6'), t, b * 9, .02 + i * .05, { a: 3, pan: .5 }); bow('c', M('D2'), t, b * 8, .2, { a: 1.2 }); bow('c', M('Eb2'), t + b * 2, b * 6, .08 + i * .14, { a: 2 }); } if (i > .5) { heart(t, .3, .6); if (k % 2) slide('v', M('A5'), M('Bb5'), t, b * 3, .04, { pan: -.4 }); } if (j === 9) strike(t, .22 + i * .15);
+        if (k % 5 === 2) trem('v', M('E6'), t, b * 13, .022 + i * .045, { a: 4 }); if (k % 5 === 4) { trem('v', M('Eb6'), t, b * 9, .02 + i * .05, { a: 3, pan: .5 }); bow('c', M('D2'), t, b * 8, .2, { a: 1.2 }); bow('c', M('Eb2'), t + b * 2, b * 6, .08 + i * .14, { a: 2 }); } if (i > .5) { if (k % 2) slide('v', M('A5'), M('Bb5'), t, b * 3, .04, { pan: -.4 }); } if (j === 9) strike(t, .22 + i * .15);
       }
     },
     door: { // your own heart, getting faster the longer you stand here
@@ -166,7 +167,7 @@ window.Score = (() => {
       }
     },
     dream: {
-      bpm: 54, n: 3, tape: .0028, cut: 8500, drone: [['d_bowed', .1, .26], ['d_terror', .05, .3]], haunt: { gap: [8, 14], when: () => X.i !== .1, list: ['ghost', 'scratch', 'bowed', 'creak', 'water', 'whisper'] }, bar(k, t, b) {
+      bpm: 54, n: 3, tape: .0028, cut: 8500, drone: [['d_bowed', .1, .26], ['d_terror', .05, .3]], haunt: { gap: [8, 14], when: () => X.i !== .1, list: ['ghost', 'scratch', 'bowed', 'water'] }, bar(k, t, b) {
         const j = k % 9, i = X.i; if (j < 8) { const [r, c] = CH.min[j]; pno(r + 12, t, b * 3, .36); pno(r, t, b * 3, .42); bow('b', r + (r < 31 ? 12 : 0), t, b * 3.1, .13 + i * .1, { a: .6 }); c.forEach((m, q) => pno(m, t + (1 + q * .5) * b + hum(), b * 1.6, .2)); if (k > 1) TH.min[j].forEach(([s, d, m]) => pno(m, t + s * b + hum(), d * b + .6, .44)); if (k > 6) bow('c', c[0], t, b * 3, .2, { a: .6 }); }
         if (i > .4) { heart(t, .27, .5 + i * .4); heart(t + 1.5 * b, .27, .45 + i * .4); trem('v', M('F6') + (k % 2), t, b * 3, .02 + .05 * i, { a: .8 }); trem('v', M('B5'), t, b * 3, .015 + .035 * i, { a: .8, pan: -.6 }); bow('c', M(k % 2 ? 'Eb2' : 'D2'), t, b * 3, .24 * i, { a: .5 }); if (k % 4 === 0) { strike(t, .5 * i); slide('v', M('Eb5'), M('Ab5'), t, b * 3, .07 * i, { pan: .5 }); } }
       }
@@ -184,7 +185,7 @@ window.Score = (() => {
       }
     },
     cellar: {
-      bpm: 50, n: 3, tape: .0005, cut: 11000, drone: [['d_voice', .24, -.18], ['d_terror', .13, -.13]], haunt: { gap: [10, 17], when: () => X.i < .25, list: ['ghost', 'water', 'knock', 'above'] }, bar(k, t, b) {
+      bpm: 50, n: 3, tape: .0005, cut: 11000, drone: [['d_voice', .24, -.18], ['d_terror', .13, -.13]], haunt: { gap: [10, 17], when: () => X.i < .25, list: ['ghost', 'water', 'above'] }, bar(k, t, b) {
         const j = k % 9, i = X.i; if (j < 8) { const [r, c] = CH.min[j]; TH.min[j].forEach(([s, d, m]) => pno(m, t + s * b + hum(), d * b + 1, .44 + i * .22)); if (i < .25 && j % 4 === 0) pno(r, t, b * 6, .45); if (k > 3 || i > .1) { pno(r + 12, t, b * 3, .3 + i * .2); if (i > .2) pno(r, t, b * 3, .28 + i * .25); }
           if (i > .3) { bow('c', c[1] - 12, t, b * 3, .2 + i * .18, { a: .5 }); bow('b', r + (r < 34 ? 12 : 0), t, b * 3, .24, { a: .5 }); } if (i > .55) c.forEach((m, q) => bow('v', m, t, b * 3.1, .06 + i * .07, { a: .6, pan: q * .4 - .4 })); if (i > .8) { TH.min[j].forEach(([s, d, m]) => bow('v', m + 12, t + s * b, d * b, .15, { a: .1 })); boom(t, .4, { f: 66 }); } }
       }
@@ -206,13 +207,13 @@ window.Score = (() => {
     waiting: { bpm: 54, n: 4, tape: .0006, cut: 6000, drone: [['d_under', .3, 0]], bar(k, t, b) { for (let q = 0; q < 4; q += 2) heart(t + q * b, .29, .75); bow('b', M('D2'), t, b * 4.3, .16, { a: 1 }); if (k % 2) trem('v', M('A5'), t, b * 4, .025); } },
     coat: { // it was only ever a child's coat
       bpm: 52, n: 3, tape: .0012, cut: 9000, drone: [['d_voice', .16, 0]], bar(k, t, b) {
-        const j = k % 8, [r, c] = CH.min[j]; TH.min[j].forEach(([s, d, m]) => box(m + 12, t + s * b, .1, { det: -5 })); pno(r + 12, t, b * 3, .36); c.forEach((m, i) => pno(m, t + (1 + i * .5) * b + hum(), b * 2, .2)); bow('b', r + (r < 31 ? 12 : 0), t, b * 3.2, .13, { a: .6 });
+        const j = k % 9; if (j === 8) return; const [r, c] = CH.min[j]; TH.min[j].forEach(([s, d, m]) => box(m + 12, t + s * b, .1, { det: -5 })); pno(r + 12, t, b * 3, .36); c.forEach((m, i) => pno(m, t + (1 + i * .5) * b + hum(), b * 2, .2)); bow('b', r + (r < 31 ? 12 : 0), t, b * 3.2, .13, { a: .6 });
         bow('c', c[1], t, b * 3.2, .16, { a: .5, pan: -.3 }); bow('c', c[0] - (c[0] > 55 ? 12 : 0), t, b * 3.2, .11, { a: .7, pan: .3 }); if (k > 3) bow('v', c[2], t, b * 3.2, .055, { a: .9 });
       }
     },
     humming: { // the last stairs. Somebody small is singing, and keeps stopping before the end
       bpm: 56, n: 3, tape: .0008, cut: 9500, drone: [['d_voice', .22, 0], ['d_under', .2, 0]], haunt: { gap: [6, 11], list: ['water', 'floor', 'follow'] }, bar(k, t, b) {
-        const j = k % 8, [r, c] = CH.min[j]; if (j < 7) TH.min[j].forEach(([s, d, m]) => sing(m, t + s * b + hum(), d * b * .96, .13)); bow('b', r + (r < 31 ? 12 : 0), t, b * 3.2, .2, { a: .6 }); pno(r, t, b * 3, .42); heart(t, .3, .5); if (k % 2) bow('c', c[0] - 12, t, b * 6, .13, { a: 1.2 });
+        const j = k % 9; if (j === 8) return; const [r, c] = CH.min[j]; TH.min[j].forEach(([s, d, m]) => sing(m, t + s * b + hum(), d * b * .96, .13)); bow('b', r + (r < 31 ? 12 : 0), t, b * 3.2, .2, { a: .6 }); pno(r, t, b * 3, .42); if (k % 2) bow('c', c[0] - 12, t, b * 6, .13, { a: 1.2 });
         c.forEach((m, i) => bow('v', m, t, b * 3.2, .03, { a: 1, pan: i * .5 - .5 })); if (k > 3 && j % 4 === 3) trem('v', M('Bb5'), t, b * 3, .03, { pan: .6 });
       }
     },
@@ -224,7 +225,7 @@ window.Score = (() => {
     },
     climb: { // X.i: how far up you've got, and how much of the orchestra has woken
       bpm: 63, n: 3, tape: .0002, cut: 12000, bar(k, t, b) {
-        const j = k % 8, i = X.i, [r, c] = CH.maj[j]; pno(r, t, b * 3, .3 + i * .15); pno(r + 12, t, b * 3, .42); c.forEach((m, q) => { pno(m, t + (.5 + q * .5) * b + hum(), b * 2, .26); pno(m, t + (2 + q * .33) * b + hum(), b, .15); }); bow('b', r + (r < 31 ? 12 : 0), t, b * 3.1, .15 + i * .08, { a: .5 });
+        const j = k % 9, i = X.i; if (j === 8) return; const [r, c] = CH.maj[j]; pno(r, t, b * 3, .3 + i * .15); pno(r + 12, t, b * 3, .42); c.forEach((m, q) => { pno(m, t + (.5 + q * .5) * b + hum(), b * 2, .26); pno(m, t + (2 + q * .33) * b + hum(), b, .15); }); bow('b', r + (r < 31 ? 12 : 0), t, b * 3.1, .15 + i * .08, { a: .5 });
         TH.maj[j].forEach(([s, d, m]) => { pno(m, t + s * b + hum(), d * b + .8, .5); if (k > 3 || i > .2) bow('c', m - 12, t + s * b, d * b, .24, { a: .12, pan: -.25 }); if (i > .5) bow('v', m, t + s * b, d * b * 1.02, .13 + i * .05, { a: .1, pan: .25 }); if (i > .8) bow('h', m - 12, t + s * b, d * b, .12, { a: .12 }); });
         c.forEach((m, q) => bow('v', m, t, b * 3.2, .055 + i * .03, { a: .7, off: rnd(0, .8), pan: q * .5 - .5 }));
       }
@@ -249,7 +250,7 @@ window.Score = (() => {
     },
     dawn: {
       bpm: 69, n: 3, tape: 0, cut: 14000, bar(k, t, b) {
-        const j = k % 8, g = Math.min(1, .35 + k / 22 + X.i * .3), [r, c] = CH.maj[j]; pno(r, t, b * 3, .34 * g + .1); pno(r + 12, t, b * 3, .3); const ar = [c[0], c[1], c[2], c[0] + 12, c[2], c[1]]; ar.forEach((m, i) => pno(m, t + i * b / 2 + hum() * .5, b * 1.4, .2 + .08 * g));
+        const j = k % 9; if (j === 8) return; const g = Math.min(1, .35 + k / 22 + X.i * .3), [r, c] = CH.maj[j]; pno(r, t, b * 3, .34 * g + .1); pno(r + 12, t, b * 3, .3); const ar = [c[0], c[1], c[2], c[0] + 12, c[2], c[1]]; ar.forEach((m, i) => pno(m, t + i * b / 2 + hum() * .5, b * 1.4, .2 + .08 * g));
         TH.maj[j].forEach(([s, d, m]) => { pno(m, t + s * b, d * b + .8, .5); if (k > 3) bow('v', m, t + s * b, d * b * 1.02, .12 + .1 * g, { a: .1 }); if (k > 11) { bow('v', m + 12, t + s * b, d * b, .07 * g, { a: .12, pan: .4 }); bow('h', m - 12, t + s * b, d * b, .13 * g, { a: .12, pan: -.3 }); } });
         bow('b', r + (r < 31 ? 12 : 0), t, b * 3.1, .2 * g + .05, { a: .3 }); if (k > 1) { const cm = [c[2], c[1], c[2], c[1], c[0], c[1], c[2], c[1]][j] - 12; bow('c', cm, t, b * 1.6, .2, { a: .25, pan: -.3 }); }
         c.forEach((m, i) => bow('v', m, t, b * 3.1, .05 * g, { a: .5, off: rnd(0, 1), pan: i * .4 - .4 })); if (k > 7) c.forEach(m => choir(m, t, b * 3, .022 * g, { a: .8 })); if (k > 11) boom(t, .3 * g, { f: 74 });
@@ -282,14 +283,14 @@ window.Score = (() => {
     return 3.15 * b * 1000 + 2200 + 1500;
   }
   function last() {
-    const t = ac.currentTime + .03; if (susp) { susp.gain.setValueAtTime(1, t); susp.gain.linearRampToValueAtTime(0, t + .5); }
-    const o = { to: dry, r: 5 }; ['D2', 'A2', 'D3', 'F#3', 'A3', 'D4', 'F#4', 'A4', 'D5', 'D6'].forEach((n, i) => samp('q', M(n), t + i * .012, 8, .62, { ...o, r: 1 })); pno(M('D5'), t, 9, .95, o);
+    const t0 = ac.currentTime + .005, t = t0 + (V.last === 'solo' ? .9 : 0); if (susp) { susp.gain.setValueAtTime(1, t0); susp.gain.linearRampToValueAtTime(0, t + .5); }
+    const o = { to: dry, r: 5 }; ['D2', 'A2', 'D3', 'F#3', 'A3', 'D4', 'F#4', 'A4', 'D5', 'D6'].forEach((n, i) => samp('q', M(n), t + i * .012, 8, .62, { ...o, r: 1 })); pno(M('D5'), t0, 9, .95, o);
     [['D4', .1], ['F#4', .1], ['A4', .1], ['D5', .16], ['F#5', .13], ['A5', .1], ['D6', .09]].forEach(([n, v], i) => bow('v', M(n), t, 9, v * .8, { ...o, v2: v * 1.25, a: .15, pan: i * .22 - .66 })); ['D3', 'A3'].forEach(n => bow('c', M(n), t, 9, .26, o)); ['D2', 'D3'].forEach(n => bow('b', M(n) - (n === 'D3' ? 12 : 0), t, 9, .24, o));
     ['D3', 'A3', 'D4', 'F#4'].forEach(n => bow('h', M(n), t, 6.4, .16, { ...o, v2: .26, a: .2 })); ['D4', 'F#4', 'A4', 'D5', 'F#5'].forEach(n => choir(M(n), t, 9, .06, { to: dry, a: .3, r: 5 })); boom(t, 1, { to: dry, d: 3 }); fx('sub', { t, v: .8, to: dry }); boom(t + .02, .6, { f: 60, to: dry, d: 3 });
     ['D5', 'F#5', 'A5', 'D6', 'F#6', 'A6', 'D7'].forEach((n, i) => box(M(n), t + .2 + i * .17, .07, { to: dry }));
     // afterwards the music box plays it once, all the way to the end, and then the letter has its own music
-    next = { name: 'letter', t: t + 12.5 + 24 + 3 };
-    const b = 1, t1 = t + 12.5; TH.maj.forEach((bar, j) => { bar.forEach(([s, d, m]) => { box(m + 12, t1 + (j * 3 + s) * b, .12, { to: dry }); pno(m, t1 + (j * 3 + s) * b, d * b + .8, .26, { to: dry }); }); const [r, c] = CH.maj[j], u = t1 + j * 3 * b; pno(r + 12, u, 4, .36, { to: dry }); c.forEach((m, i) => { pno(m, u + (1 + i * .5) * b, 2.5, .2, { to: dry }); bow('v', m, u, 3.3, .07, { to: dry, a: .8, pan: i * .5 - .5 }); }); bow('c', c[0] - 12, u, 3.2, .15, { to: dry, a: .6 }); }); box(M('D6'), t1 + 24 * b, .1, { to: dry }); ['D3', 'A3', 'F#4', 'D5'].forEach((n, i) => pno(M(n), t1 + 24 * b + i * .05, 7, .24, { to: dry }));
+    next = { name: 'letter', t: t + 15 + 24 + 3 };
+    const b = 1, t1 = t + 15; TH.maj.forEach((bar, j) => { bar.forEach(([s, d, m]) => { box(m + 12, t1 + (j * 3 + s) * b, .12, { to: dry }); pno(m, t1 + (j * 3 + s) * b, d * b + .8, .26, { to: dry }); }); const [r, c] = CH.maj[j], u = t1 + j * 3 * b; pno(r + 12, u, 4, .36, { to: dry }); c.forEach((m, i) => { pno(m, u + (1 + i * .5) * b, 2.5, .2, { to: dry }); bow('v', m, u, 3.3, .07, { to: dry, a: .8, pan: i * .5 - .5 }); }); bow('c', c[0] - 12, u, 3.2, .15, { to: dry, a: .6 }); }); box(M('D6'), t1 + 24 * b, .1, { to: dry }); ['D3', 'A3', 'F#4', 'D5'].forEach((n, i) => pno(M(n), t1 + 24 * b + i * .05, 7, .24, { to: dry }));
   }
 
   /* ---- room sounds */
@@ -314,7 +315,7 @@ window.Score = (() => {
     breath() { duck(.12, 2.8, 2.5); fx('inhale', { v: .9, rate: .8, lp: 1700, rev: .3 }); },
     sting(v = .6) { const t = ac.currentTime; fx('hit', { v, rev: .25 }); fx('sub', { v: v * 1.1 }); fx('bowed', { v: v * .35, rate: .75, d: 5, r: 2, rev: .4 }); ['Eb5', 'E5', 'A5', 'Bb5'].forEach((n, i) => trem('v', M(n), t, 3.2, .06 * v, { a: .04, v2: .01, pan: i * .5 - .75, to: sfx })); },
     plate() { const t = ac.currentTime; for (const f of [2100, 3320, 4710]) { const s = ac.createOscillator(), g = ac.createGain(); s.frequency.value = f * rnd(.97, 1.03); g.gain.setValueAtTime(.028, t); g.gain.exponentialRampToValueAtTime(1e-4, t + .35); s.connect(g).connect(sfx); s.start(); s.stop(t + .4); } },
-    crack() { duck(.2, .9, 2); fx('crack', { v: 1, rate: .94, rev: .35 }); fx('sub', { v: .6 }); },
+    crack() { duck(.015, 2.2, 3); fx('crack', { v: 1, rate: .94, rev: .35, off: .09 }); fx('sub', { v: .6 }); },
     off() { const t = ac.currentTime; duck(.02, 1.4, 3); hiss(t, .03, .4, 'bandpass', 1900, 2); fx('knock2', { v: .55, rate: 1.5 }); fx('sub', { v: .55, rate: .8 }); },
     whisper() { const t = ac.currentTime; duck(.35, 2.6, 2.5); fx(one('whisper', 2), { v: .6, pos: [-1, 0, .4], rev: .2, a: .15 }); fx('whisper3', { t: t + .9, v: .55, pos: [1, 0, .3], rev: .2 }); fx('whisper4', { t: t + .3, v: .25, rate: .8, rev: .5 }); },
     thunder() { fx(one('thunder', rec.thunder2 ? 2 : 1), { v: .95, rate: rnd(.8, .95), rev: .15 }); },
@@ -336,16 +337,21 @@ window.Score = (() => {
     heavy: v => { const t = ac.currentTime, a = rnd(-.8, .2); [0, .85, 1.7].forEach((k, i) => fx(one('step', 6), { t: t + k, v: .95 * v, rate: .62, lp: 750, pan: a + i * .3, rev: .3 })); }
   };
   // breathing in: a rising roar that can be let go at any point
-  let br; function breathIn() { if (!ac) return; fx('inhale', { v: .5, rate: .9, a: .2 }); const t = ac.currentTime, g = ac.createGain(), s = noise(), b = ac.createBiquadFilter(); b.type = 'bandpass'; b.Q.value = 1.4; b.frequency.setValueAtTime(260, t); b.frequency.exponentialRampToValueAtTime(2600, t + 4.5); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.4, t + 4.5); s.connect(b).connect(g).connect(sfx); s.start(); const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(36.7, t); o.frequency.linearRampToValueAtTime(73.4, t + 4.5); og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(.12, t + 4.5); const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 300; o.connect(f).connect(og).connect(sfx); o.start(); br = () => { const n = ac.currentTime; for (const a of [g, og]) { a.gain.cancelScheduledValues(n); a.gain.setValueAtTime(a.gain.value, n); a.gain.linearRampToValueAtTime(0, n + .08); } s.stop(n + .2); o.stop(n + .2); br = null; }; }
+  let br; function breathIn() { if (!ac) return; fx('inhale', { v: .5, rate: .9, a: .06, off: .3 }); const t = ac.currentTime, g = ac.createGain(), s = noise(), b = ac.createBiquadFilter(); b.type = 'bandpass'; b.Q.value = 1.4; b.frequency.setValueAtTime(260, t); b.frequency.exponentialRampToValueAtTime(2600, t + 4.5); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.4, t + 4.5); s.connect(b).connect(g).connect(sfx); s.start(); const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(36.7, t); o.frequency.linearRampToValueAtTime(73.4, t + 4.5); og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(.12, t + 4.5); const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 300; o.connect(f).connect(og).connect(sfx); o.start(); br = () => { const n = ac.currentTime; for (const a of [g, og]) { a.gain.cancelScheduledValues(n); a.gain.setValueAtTime(a.gain.value, n); a.gain.linearRampToValueAtTime(0, n + .08); } s.stop(n + .2); o.stop(n + .2); br = null; }; }
   function breathCancel() { br?.(); }
-  function breathOut(n) { br?.(); const t = ac.currentTime; hiss(t, 2.2 + n, .5 + n * .1, 'bandpass', 1500, .5, sfx, .03, 240); hiss(t, 1.6 + n, .5, 'lowpass', 400, .5, sfx, .02, 60); fx('sub', { v: .8 }); fx('pound1', { v: .9, rate: .8 }); fx('hit', { v: .3 + n * .1, rate: 1 }); boom(t, 1.1, { f: 110 + n * 14, d: 2.4, to: sfx }); boom(t + .03, .9, { f: 60, d: 3, to: sfx }); ['D3', 'Eb3', 'A3', 'D4', n > 2 ? 'F#4' : 'F4', 'A4'].forEach(m => choir(M(m), t, 1.4 + n * .5, .06 + n * .012, { a: .05, r: 2.5, to: sfx })); if (n > 1) S.crack(); }
+  function breathOut(n, how = {}) { br?.(); const t = ac.currentTime, z = how.v ?? 1; if (how.soft) { hiss(t, 3.2 + n, .85, 'bandpass', 1100, .5, sfx, .05, 260); hiss(t, 2.6 + n, .4, 'lowpass', 420, .5, sfx, .04, 60); if (z > .5) { fx('sub', { v: .8 * z }); boom(t, z, { f: 110, d: 2.4, to: sfx }); } ['D3', 'A3', 'D4', 'F#4', 'A4'].forEach(m => choir(M(m), t + .2, 2.4, .035 + .03 * z, { a: .7, r: 3, to: sfx })); return; } hiss(t, 2.2 + n, .5 + n * .1, 'bandpass', 1500, .5, sfx, .03, 240); hiss(t, 1.6 + n, .5, 'lowpass', 400, .5, sfx, .02, 60); fx('sub', { v: .8 * z }); fx('pound1', { v: .9 * z, rate: .8 }); fx('hit', { v: (.3 + n * .1) * z, rate: 1 }); boom(t, 1.1 * z, { f: 110 + n * 14, d: 2.4, to: sfx }); boom(t + .03, .9 * z, { f: 60, d: 3, to: sfx }); (n > 2 ? ['D3', 'A3', 'D4', 'F#4', 'A4'] : ['D3', 'Eb3', 'A3', 'D4', 'F4', 'A4']).forEach(m => choir(M(m), t, 1.4 + n * .5, .06 + n * .012, { a: .05, r: 2.5, to: sfx })); if (n > 1) S.crack(); }
 
-  let bl = 0; function blip(who, chr) { if (!ac || muted || /[\s.,'"?!—]/.test(chr)) return; if (who !== 'kid' && bl++ % 2) return; const t = ac.currentTime, s = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(), base = who === 'kid' ? 430 : who === 'it' ? 74 : 118; s.type = who === 'kid' ? 'triangle' : 'square'; s.frequency.value = base * (1 + (chr.charCodeAt(0) % 7 - 3) * .025); f.type = 'lowpass'; f.frequency.value = who === 'kid' ? 2400 : 640; g.gain.setValueAtTime(who === 'kid' ? .05 : .06, t); g.gain.exponentialRampToValueAtTime(1e-4, t + (who === 'it' ? .13 : .06)); s.connect(f).connect(g).connect(sfx); s.start(); s.stop(t + .14); }
+  /* a thing being said under the player's finger. dare: a cello that climbs. tell: everything else leans back to listen */
+  let hs; function holdOn(kind) { holdOff(); const t = ac.currentTime; hs = { kind }; if (kind === 'dare') { mus.gain.cancelScheduledValues(t); const b = pick('c', M('D3')), s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'lowpass'; f.frequency.value = 300; g.gain.value = 0; s.buffer = b.buf; s.playbackRate.value = 2 ** ((M('D3') - b.m) / 12); s.loop = true; s.loopStart = Math.min(.5, b.buf.duration * .3); s.loopEnd = b.buf.duration * .8; s.connect(f).connect(g).connect(sfx); s.start(t); Object.assign(hs, { s, f, g }); } }
+  function holdSet(v) { if (!hs) return; const t = ac.currentTime; if (hs.g) { hs.g.gain.setTargetAtTime(v * .55, t, .08); mus.gain.setTargetAtTime(1 - .75 * Math.min(1, v * 2), t, .12); hs.f.frequency.setTargetAtTime(300 + 1500 * v, t, .1); } else mus.gain.setTargetAtTime(1 - .6 * v, t, .15); }
+  function holdOff() { if (!hs) return; const t = ac.currentTime; if (hs.g) { hs.g.gain.cancelScheduledValues(t); hs.g.gain.setTargetAtTime(0, t, .03); hs.s.stop(t + .3); } mus.gain.setTargetAtTime(1, t, 1); hs = null; }
+
+  let bl = 0; function blip(who, chr) { if (!ac || muted || /[\s.,'"?!—]/.test(chr)) return; if (bl++ % (who === 'kid' ? 3 : 2)) return; const t = ac.currentTime, s = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(), base = who === 'kid' ? 430 : who === 'it' ? 74 : 118; s.type = who === 'kid' ? 'triangle' : 'square'; s.frequency.value = base * (1 + (chr.charCodeAt(0) % 7 - 3) * .025); f.type = 'lowpass'; f.frequency.value = who === 'kid' ? 2400 : 640; g.gain.setValueAtTime(who === 'kid' ? .05 : .06, t); g.gain.exponentialRampToValueAtTime(1e-4, t + (who === 'it' ? .13 : .06)); s.connect(f).connect(g).connect(sfx); s.start(); s.stop(t + .14); }
   // nothing here may throw if sound is unavailable
   const safe = f => (...a) => { if (!ac) return; try { return f(...a); } catch (e) { console.warn('sound', e); } };
   return {
     start, play: safe(play), stop: safe(stop), rest: safe(rest), set: (k, v) => { X[k] = v; }, almost: () => { const r = safe(almost)(); return r || 1500; }, last: safe(last), bed: safe(bed), hush: safe(hush), s: Object.fromEntries(Object.entries(S).map(([k, f]) => [k, safe(f)])),
-    breathIn: safe(breathIn), breathCancel: safe(breathCancel), breathOut: safe(breathOut), blip: safe(blip), progress: f => { onProg = f; f(loaded / total); },
+    holdOn: safe(holdOn), holdSet: safe(holdSet), holdOff: safe(holdOff), breathIn: safe(breathIn), breathCancel: safe(breathCancel), breathOut: safe(breathOut), blip: safe(blip), progress: f => { onProg = f; f(loaded / total); },
     mute(m) { muted = m; if (ac) out.gain.setTargetAtTime(m ? 0 : level, ac.currentTime, .1); }, suspend(p) { if (ac) p ? ac.suspend() : ac.resume(); }, _: { get ac() { return ac; }, get master() { return master; }, CUES, bank, rec, HAUNT, get cue() { return cue; } }
   };
 })();
