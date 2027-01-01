@@ -351,7 +351,7 @@ window.Score = (() => {
   const safe = f => (...a) => { if (!ac) return; try { return f(...a); } catch (e) { console.warn('sound', e); } };
   return {
     start, play: safe(play), stop: safe(stop), rest: safe(rest), set: (k, v) => { X[k] = v; }, almost: () => { const r = safe(almost)(); return r || 1500; }, last: safe(last), bed: safe(bed), hush: safe(hush), s: Object.fromEntries(Object.entries(S).map(([k, f]) => [k, safe(f)])),
-    holdOn: safe(holdOn), holdSet: safe(holdSet), holdOff: safe(holdOff), breathIn: safe(breathIn), breathCancel: safe(breathCancel), breathOut: safe(breathOut), blip: safe(blip), progress: f => { onProg = f; f(loaded / total); },
+    note: safe((m, v = .6) => pno(m, ac.currentTime, 2.5, v, { to: dry })), holdOn: safe(holdOn), holdSet: safe(holdSet), holdOff: safe(holdOff), breathIn: safe(breathIn), breathCancel: safe(breathCancel), breathOut: safe(breathOut), blip: safe(blip), progress: f => { onProg = f; f(loaded / total); },
     mute(m) { muted = m; if (ac) out.gain.setTargetAtTime(m ? 0 : level, ac.currentTime, .1); }, suspend(p) { if (ac) p ? ac.suspend() : ac.resume(); }, _: { get ac() { return ac; }, get master() { return master; }, CUES, bank, rec, HAUNT, get cue() { return cue; } }
   };
 })();

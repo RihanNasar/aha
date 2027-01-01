@@ -1,7 +1,7 @@
 /* React draws the words; Pixi draws everything else. This file joins them and runs the story. */
 {
   const { createElement, useState, useEffect, useRef, useLayoutEffect } = React, html = htm.bind(createElement), S = Story.S;
-  const ui = { screen: 'title', line: null, shown: 0, more: false, opts: null, form: null, held: null, dots: false, pause: false, muted: false, load: 0, room: null, shake: 0, copied: false };
+  const ui = { game: null, screen: 'title', line: null, shown: 0, more: false, opts: null, form: null, held: null, dots: false, pause: false, muted: false, load: 0, room: null, shake: 0, copied: false };
   let redraw = () => { }, advance = null, token = null, paused = false; const set = o => { Object.assign(ui, o); redraw(); };
   const T = { speed: 1 }; window.Downstairs = { T, ui };
 
@@ -30,20 +30,21 @@
     const write = async (q, o = {}) => { await type(q, o); if (tk.dead) return never; const v = await new Promise(r => set({ form: { ...o, done: r, id: Math.random() } })); set({ form: null }); return v || ''; };
     const hold = async (label, text, ms, o = {}) => { await type(label, {}); if (tk.dead) return never; const r = await new Promise(r => set({ held: { text, ms: V.hold === 'speak' ? Math.max(1800, Math.min(6000, text.length * 75)) : ms, speak: V.hold === 'speak', kind: o.kind, on: o.on, out: o.out, done: r, id: Math.random() } })); set({ held: null, line: { text, who: 'you' }, shown: 999 }); return r; };
     const breathe = async (label, ms, n) => { await type(label, { slow: 1 }); if (tk.dead) return never; const v = await new Promise(r => set({ held: { text: 'Hold', full: 'Let go', ms, breath: true, out: 'Just watch this one', on: v => Stage.go({ ay: v, hold: v }, 0), done: r, id: Math.random() } })); set({ held: null, line: null, out: v ? { v, id: Math.random() } : null }); wait(6200).then(() => set({ out: null })); return v || .4; };
+    const game = async (q, kind, o = {}) => { if (q) await type(q, o); else set({ line: null }); if (tk.dead) return never; set({ opts: null, form: null }); const r = await new Promise(done => set({ game: { kind, o, done, id: Math.random() } })); set({ game: null }); return r; };
     const tap = label => new Promise(r => set({ line: null, held: null, opts: { list: [label], big: true, pick: r, id: Math.random() } })).then(() => set({ opts: null }));
     let stepper; const steps = on => { clearInterval(stepper); if (on) { let z = -1; stepper = setInterval(() => { const n = Math.floor(Stage.D.ax / .84); if (n !== z && !paused) { z = n; Score.s.step(.55); } }, 60); } }; tk.off.push(() => steps(false));
     const storm = async () => { while (!tk.dead && Stage.room === 'outside') { await wait(5000 + Math.random() * 9000); if (tk.dead || Stage.room !== 'outside' || Stage.D.fade < .9) continue; Stage.go({ ay: .75 }, 140).then(() => Stage.go({ ay: 0 }, 1500, 'out')); await wait(900); Score.s.thunder(); } };
-    return { say: live(say), ask: live(ask), pick: live(pick), write: live(write), hold: live(hold), breathe: live(breathe), tap: live(tap), wait: live(wait), St: wrap(Stage), Sc: wrap(Score), steps, storm, dots: v => set({ dots: v }), shake: n => { set({ shake: n }); setTimeout(() => set({ shake: 0 }), 900); }, onLeave: f => tk.off.push(f) };
+    return { game: live(game), say: live(say), ask: live(ask), pick: live(pick), write: live(write), hold: live(hold), breathe: live(breathe), tap: live(tap), wait: live(wait), St: wrap(Stage), Sc: wrap(Score), steps, storm, dots: v => set({ dots: v }), shake: n => { set({ shake: n }); setTimeout(() => set({ shake: 0 }), 900); }, onLeave: f => tk.off.push(f) };
   }
 
   /* ---- walking through the house */
   async function walk(from = 0) {
     set({ screen: 'play', line: null }); 
     for (let k = from; k < Story.rooms.length; k++) {
-      const [id, fn, key] = Story.rooms[k]; if (key && S.shut[key]) continue; const tk = token = { dead: false, off: [] }; const out = new Promise(r => tk.leave = r); set({ room: id, canSkip: !!key || ['cellar', 'release'].includes(id), out: null, line: null, opts: null, form: null, held: null, dots: false, at: k }); at = k;
+      const [id, fn, key] = Story.rooms[k]; if (key && S.shut[key]) continue; const tk = token = { dead: false, off: [] }; const out = new Promise(r => tk.leave = r); set({ game: null, room: id, canSkip: !!key || ['cellar', 'release'].includes(id), out: null, line: null, opts: null, form: null, held: null, dots: false, at: k }); at = k;
       try { await Promise.race([fn(make(tk)), out]); } catch (e) { console.error(id, e); }
       const skipped = tk.dead; tk.dead = true; tk.off.forEach(f => f()); if (skipped) await Stage.go({ fade: 0 }, 900); if (tk.quit) return;
-      set({ line: null, opts: null, form: null, held: null, dots: false }); advance = null;
+      set({ game: null, line: null, opts: null, form: null, held: null, dots: false }); advance = null;
     }
     set({ screen: 'letter', letter: Story.letter(), room: null });
   }
@@ -86,14 +87,19 @@
     return html`<div className=${'holding' + (h.breath ? ' breath' : '')}><button ref=${bar} className=${'hold' + (full ? ' full' : '') + (h.speak ? ' speak' : '')} aria-label=${h.speak ? h.text : undefined} onContextMenu=${e => e.preventDefault()}>${h.speak ? h.text.split(' ').map((w, i) => html`<b key=${i}>${w} </b>`) : html`<span>${full ? h.full : h.text}</span>`}</button>${h.speak && html`<small className="how">Press and hold to say it, or press once.</small>`}${h.out && html`<button className="opt leave" onClick=${() => h.done(false)}>${h.out}</button>`}</div>`;
   }
   const Help = () => html`<a href="https://findahelpline.com" target="_blank" rel="noopener">findahelpline.com</a>`;
+  function Game() {
+    const g = ui.game, box = useRef();
+    useEffect(() => { if (!g) return; const el = box.current, mine = []; el.replaceChildren(); const every = f => { clocks.add(f); mine.push(f); }; Play[g.kind](el, g.o, g.done, { every, on: g.o.on }); return () => mine.forEach(f => clocks.delete(f)); }, [g?.id]);
+    return g ? html`<div className="game" ref=${box}></div>` : null;
+  }
 
   function Title() {
     const [step, setStep] = useState(0), [shut, setShut] = useState({}), ready = ui.load >= 1, box = useRef(); useEffect(() => { if (step) box.current?.focus({ preventScroll: true }); }, [step]);
     const enter = () => { Score.start().catch(e => console.warn(e)); setStep(1); Score.bed('rain', .8, 2); Score.play('rain', 3); };
-    if (step === 0) return html`<main className="title"><h1>Downstairs</h1><p>A horror story about growing up. It's different for everybody. Twenty-five minutes or so, in the dark, with headphones.</p><button className="opt solo" disabled=${!ready} onClick=${enter}>${ready ? 'Go up the path' : 'Finding the house\u2026'}</button>${ready && Downstairs.resume ? html`<button className="opt" onClick=${async () => { const k = Downstairs.resume; Downstairs.resume = 0; Score.start().catch(() => { }); await Stage.go({ fade: 0 }, 900); walk(k); }}>Go back to the room you were in</button>` : null}</main>`;
+    if (step === 0) return html`<main className="title"><h1>Downstairs</h1><p>A horror story about growing up. It's different for everybody. For adults, 18 and over. About forty minutes, in the dark, with headphones.</p><button className="opt solo" disabled=${!ready} onClick=${enter}>${ready ? 'Go up the path' : 'Finding the house\u2026'}</button>${ready && Downstairs.resume ? html`<button className="opt" onClick=${async () => { const k = Downstairs.resume; Downstairs.resume = 0; Score.start().catch(() => { }); await Stage.go({ fade: 0 }, 900); walk(k); }}>Go back to the room you were in</button>` : null}</main>`;
     if (step === 3) return html`<main className="note" tabIndex="-1" ref=${box}><p>Good. Go and be somewhere warm.</p><p>The house isn't going anywhere, and you don't owe it a visit. If tonight's a bad one, there are people awake to talk to at <${Help} />.</p><div className="opts"><button className="opt" onClick=${() => setStep(0)}>Back to the start</button></div></main>`;
-    if (step === 1) return html`<main className="note" tabIndex="-1" ref=${box}><h2>Before the door opens</h2><p>This one asks about parents, love, shame and anger, and it doesn't ask gently. There are hints of violence at home. Some of it may hurt.</p><p>You can leave any question, or stop and breathe, whenever you want. What you write isn't saved or sent anywhere. It's gone when you close the page.</p><p>It's a game, so it can't look after you the way a person can. If tonight's already hard, keep it for another night.</p><div className="opts"><button className="opt" onClick=${() => setStep(2)}>I'm all right to go in</button><button className="opt" onClick=${() => setStep(3)}>Not tonight</button></div></main>`;
-    const D = [['mum', 'The kitchen', 'whoever was at the sink'], ['dad', 'The door at the end', 'fathers, and anger'], ['dream', 'The bedroom', 'nightmares'], ['love', 'The double bed', 'the ones who hurt you'], ['mirror', 'The mirror', "what you can't stand"]];
+    if (step === 1) return html`<main className="note" tabIndex="-1" ref=${box}><h2>Before the door opens</h2><p>This one asks about parents, love, shame and anger, and it doesn't ask gently. There are hints of violence at home. Some of it may hurt.</p><p>You can leave any question, or stop and breathe, whenever you want. What you write isn't saved, and it's gone when you close the page. It isn't sent anywhere unless you say yes at the door.</p><p>It's a game, so it can't look after you the way a person can. If tonight's already hard, keep it for another night.</p><div className="opts"><button className="opt" onClick=${() => setStep(2)}>I'm all right to go in</button><button className="opt" onClick=${() => setStep(3)}>Not tonight</button></div></main>`;
+    const D = [['dark', 'The cold rooms', 'cruel thoughts, envy, wanting someone gone'], ['mum', 'The kitchen', 'whoever was at the sink'], ['dad', 'The door at the end', 'fathers, and anger'], ['dream', 'The bedroom', 'nightmares'], ['love', 'The double bed', 'the ones who hurt you'], ['mirror', 'The mirror', "what you can't stand"]];
     return html`<main className="note" tabIndex="-1" ref=${box}><h2>Some doors can stay shut</h2><p>Choose any room you don't want to go into tonight. You'll walk straight past it.</p><div className="opts doors">${D.map(([k, a, b]) => html`<button key=${k} className=${'opt' + (shut[k] ? ' on' : '')} aria-pressed=${!!shut[k]} onClick=${() => setShut({ ...shut, [k]: !shut[k] })}>${a}<small>${shut[k] ? 'staying shut' : b}</small></button>`)}<button className="opt done" onClick=${async () => { S.shut = { ...shut }; await Stage.go({ fade: 0 }, 1400); walk(0); }}>${Object.values(shut).some(Boolean) ? 'Go in, and leave those' : 'Go in, and open everything'}</button></div></main>`;
   }
   function Letter() {
@@ -113,7 +119,7 @@
     return html`<${React.Fragment}>
       <header>${play && html`<button onClick=${() => pause(true)}>Stop for a minute</button>`}<button aria-pressed=${ui.muted} onClick=${() => { Score.mute(!ui.muted); set({ muted: !ui.muted }); }}>${ui.muted ? 'Sound is off' : 'Sound is on'}</button></header>
       ${ui.screen === 'title' && html`<${Title} />`}${ui.screen === 'letter' && html`<${Letter} />`}
-      ${play && html`<main className="play" inert=${ui.pause ? '' : undefined} onClick=${e => { if (!e.target.closest('button,input,textarea,a')) go(e); }}><div className="talk">${ui.dots && html`<div className="dots" aria-hidden="true"><b></b><b></b><b></b></div>`}<${Line} /><${Options} /><${Form} /><${Hold} />${ui.out && html`<div className="holding breath" key=${ui.out.id}><div className="hold leaving" style=${{ '--v': ui.out.v }}><span>Out</span></div></div>`}</div></main>`}
+      ${play && html`<main className="play" inert=${ui.pause ? '' : undefined} onClick=${e => { if (!e.target.closest('button,input,textarea,a')) go(e); }}><div className="talk">${ui.dots && html`<div className="dots" aria-hidden="true"><b></b><b></b><b></b></div>`}<${Line} /><${Options} /><${Form} /><${Hold} /><${Game} />${ui.out && html`<div className="holding breath" key=${ui.out.id}><div className="hold leaving" style=${{ '--v': ui.out.v }}><span>Out</span></div></div>`}</div></main>`}
       ${ui.pause && html`<${Pause} />`}</${React.Fragment}>`;
   }
 
@@ -125,7 +131,7 @@
   }
   Object.assign(window.Downstairs, { walk, leave, pause, home });
   /* A new version of the page can arrive while someone is playing: put them back at the door of the same room, without anything they wrote. */
-  const hot = window.claude?.hot; hot?.snapshot?.(() => ({ at: ui.screen === 'play' ? at : 0, shut: { ...S.shut }, mask: S.mask, age: S.age }));
-  const boot = d => { Object.assign(S.shut, d?.shut || {}); if (d?.at) { S.mask = d.mask ?? 5; S.age = d.age || 'little'; Downstairs.resume = d.at; } start(d); };
+  const hot = window.claude?.hot; hot?.snapshot?.(() => ({ at: ui.screen === 'play' ? at : 0, shut: { ...S.shut }, mask: S.mask, age: S.age, band: S.band, sex: S.sex }));
+  const boot = d => { Object.assign(S.shut, d?.shut || {}); if (d?.at) { Object.assign(S, { band: d.band || '', sex: d.sex || '' }); S.mask = d.mask ?? 5; S.age = d.age || 'little'; Downstairs.resume = d.at; } start(d); };
   hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
 }
