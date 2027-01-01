@@ -5,11 +5,11 @@ after the player says yes at the door, and it has written fallbacks for every ca
 """
 import json
 import os
+import re
 import time
 from collections import defaultdict, deque
 from typing import Annotated, Literal
 
-import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, ValidationError, model_validator
@@ -96,13 +96,36 @@ TASKS = {
              "morning: one hopeful concrete line at sunrise. letter: 2-3 sentences from their child self about this room."),
     "child": (Child, "You are the player's child self, sitting in a flooded cellar. lines: 2-4 things to say to the adult, in a small child's simple words, each remembering something specific the player chose or typed tonight. At least one should hurt a little. None should blame."),
     "letter": (Letter, "Write the middle of a letter from the player's child self to the adult, after the night is over and the sun is up. paragraphs: 2-4, a child's plain words, specific to their night: what they admitted, what they put down, what they kept, and small things to do this week. End warm and hopeful without promises."),
-    "reply": (Reply, "The player just typed the last item in 'typed'. Answer it as the house in at most 30 words, noticing one concrete thing they wrote."),
+    "reply": (Reply, "The player just typed the last item in 'typed'. Answer it as the house in at most 30 words, noticing one concrete thing. It may be something cruel that was said TO them: never say those words back, never treat them as true, and stand on the player's side."),
 }
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["GET", "POST"], allow_headers=["content-type"])
 recent: dict[str, deque] = defaultdict(deque)
-today = {"day": 0, "n": 0}
+today = {"day": 0, "n": 0}  # per running copy of the Worker; the key's credit limit is the real ceiling
+
+
+def ip_of(request: Request) -> str:
+    # Cloudflare sets this itself, so a caller can't fake it
+    return request.headers.get("cf-connecting-ip", request.client.host if request.client else "?")
+
+
+def secret(request: Request) -> str:
+    env = request.scope.get("env")
+    return str(getattr(env, "OPENROUTER_API_KEY", "") or "") or KEY
+
+
+async def edge_limit(request: Request) -> None:
+    """Cloudflare's own limiter, which holds across copies of the Worker. The counters below are the backstop."""
+    limiter = getattr(request.scope.get("env"), "LIMIT", None)
+    if limiter is None:
+        return
+    from js import Object
+    from pyodide.ffi import to_js
+
+    result = await limiter.limit(to_js({"key": ip_of(request)}, dict_converter=Object.fromEntries))
+    if not result.success:
+        raise HTTPException(429)
 
 
 def guard(request: Request) -> None:
@@ -110,8 +133,7 @@ def guard(request: Request) -> None:
     if request.headers.get("origin") not in ORIGINS:
         raise HTTPException(403)
     now = time.time()
-    # Railway's proxy appends the real client address last, so that one can't be spoofed
-    ip = request.headers.get("x-forwarded-for", request.client.host if request.client else "?").split(",")[-1].strip()
+    ip = ip_of(request)
     q = recent[ip]
     while q and now - q[0] > 60:
         q.popleft()
@@ -130,34 +152,66 @@ def parse(shape: type[BaseModel], text: str) -> BaseModel:
     return shape.model_validate(json.loads(text[text.index("{"): text.rindex("}") + 1]))
 
 
-async def write(kind: str, profile: Profile) -> BaseModel:
-    shape, task = TASKS[kind]
-    system = f"{VOICE}\n\nTASK: {task}\n\nSCHEMA: {json.dumps(shape.model_json_schema())}"
-    messages = [{"role": "system", "content": system}, {"role": "user", "content": profile.model_dump_json()}]
-    async with httpx.AsyncClient(timeout=20) as client:
-        for model in MODELS:
-            try:
-                r = await client.post(
-                    "https://openrouter.ai/api/v1/chat/completions",
-                    headers={"Authorization": f"Bearer {KEY}"},
-                    json={"model": model, "messages": messages, "temperature": 0.8, "max_tokens": 1500 if kind == "room" else 600,
-                          "response_format": {"type": "json_object"}, "reasoning": {"enabled": False}, "provider": {"data_collection": "deny"}},
-                )
-                r.raise_for_status()
-                return parse(shape, r.json()["choices"][0]["message"]["content"])
-            except (httpx.HTTPError, KeyError, TypeError, ValueError, ValidationError) as e:
-                print(f"{kind}: {model} failed: {type(e).__name__}")  # the type only, never the content
+SMALL = frozenset("a an and are as at be but by did do for had has have he her him i in is it its me my no not of on or she so that the their them they this to was we were what when with you your".split())
+
+
+def throws_it_back(line: str, typed: list[tuple[str, str]]) -> bool:
+    """True if a reply repeats the words somebody hurt the player with. Models do this even when told not to."""
+    words = lambda t: re.findall(r"[a-z']+", t.lower())
+    pairs = lambda w: {(a, b) for a, b in zip(w, w[1:]) if not (a in SMALL and b in SMALL)}
+    said = [v for k, v in typed if "somebody say" in k.lower()]
+    return any(pairs(words(v)) & pairs(words(line)) for v in said)
+
+
+# built once at startup: a Worker only gets a little CPU time per request
+SYSTEMS = {k: f"{VOICE}\n\nTASK: {task}\n\nSCHEMA: {json.dumps(shape.model_json_schema())}" for k, (shape, task) in TASKS.items()}
+
+
+async def call_model(key: str, body: dict) -> dict:
+    url, headers = "https://openrouter.ai/api/v1/chat/completions", {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+    try:
+        from workers import fetch  # inside Cloudflare, the platform's own fetch
+    except ImportError:
+        import httpx  # anywhere else
+
+        async with httpx.AsyncClient(timeout=20) as client:
+            r = await client.post(url, headers=headers, json=body)
+            r.raise_for_status()
+            return r.json()
+    from js import AbortSignal
+
+    r = await fetch(url, method="POST", headers=headers, body=json.dumps(body), signal=AbortSignal.timeout(20000))
+    if r.status != 200:
+        raise RuntimeError(f"upstream {r.status}")
+    return await r.json()
+
+
+async def write(kind: str, profile: Profile, key: str) -> BaseModel:
+    shape = TASKS[kind][0]
+    messages = [{"role": "system", "content": SYSTEMS[kind]}, {"role": "user", "content": profile.model_dump_json()}]
+    for model in MODELS:
+        try:
+            data = await call_model(key, {"model": model, "messages": messages, "temperature": 0.8, "max_tokens": 1500 if kind == "room" else 600,
+                                          "response_format": {"type": "json_object"}, "reasoning": {"enabled": False}, "provider": {"data_collection": "deny"}})
+            out = parse(shape, data["choices"][0]["message"]["content"])
+            if kind == "reply" and throws_it_back(out.line, profile.typed[-1:]):
+                raise ValueError("repeated what hurt them")
+            return out
+        except Exception as e:  # any failure means try the next model
+            print(f"{kind}: {model} failed: {type(e).__name__}")  # the type only, never the content
     raise HTTPException(502)
 
 
 @app.get("/health")
-def health():
-    return {"ok": bool(KEY)}
+def health(request: Request):
+    return {"ok": bool(secret(request))}
 
 
 @app.post("/v1/{kind}")
 async def make(kind: Literal["room", "child", "letter", "reply"], profile: Profile, request: Request):
     guard(request)
-    if not KEY:
+    await edge_limit(request)
+    key = secret(request)
+    if not key:
         raise HTTPException(503)
-    return await write(kind, profile)
+    return await write(kind, profile, key)

@@ -1,0 +1,8 @@
+{
+  "name": "downstairs-api",
+  "main": "src/entry.py",
+  "compatibility_date": "2026-12-31",
+  "compatibility_flags": ["python_workers"],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "7301", "simple": { "limit": 12, "period": 60 } }],
+  "observability": { "enabled": true }
+}

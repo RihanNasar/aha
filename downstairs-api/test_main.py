@@ -1,6 +1,10 @@
 import json
 
-import main
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent / "src"))
+import main  # noqa: E402
 from fastapi.testclient import TestClient
 
 c = TestClient(main.app)
@@ -12,12 +16,9 @@ ROOM = {"open": ["one", "two"], "questions": [q, q, q], "thing_take": "You take 
 
 
 def fake(shape, value):
-    async def post(self, url, **kw):
-        class R:
-            def raise_for_status(self): pass
-            def json(self): return {"choices": [{"message": {"content": "```json\n" + json.dumps(value) + "\n```"}}]}
-        return R()
-    main.httpx.AsyncClient.post = post
+    async def call(key, body):
+        return {"choices": [{"message": {"content": "```json\n" + json.dumps(value) + "\n```"}}]}
+    main.call_model = call
 
 
 def test_room():
@@ -39,3 +40,12 @@ def test_guards():
     fake(main.Child, {"lines": ["a b c", "d e f"]})
     codes = [c.post("/v1/child", json={}, headers=H).status_code for _ in range(main.PER_MINUTE + 1)]
     assert codes[-1] == 429 and codes[0] == 200
+
+
+def test_reply_never_repeats_what_was_said_to_them():
+    typed = [["What did somebody say to you", "you are too much"]]
+    assert main.throws_it_back("You are still too much for the hall.", typed)
+    assert not main.throws_it_back("That sentence has been in the wallpaper a long time.", typed)
+    main.recent.clear()
+    fake(main.Reply, {"line": "You were too much for this room."})
+    assert c.post("/v1/reply", json={"typed": typed}, headers=H).status_code == 502

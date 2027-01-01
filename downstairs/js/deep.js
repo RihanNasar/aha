@@ -11,13 +11,13 @@ window.Deep = (() => {
   const fearWord = f => f.t;
 
   /* The house writing for one person. Off unless they say yes at the door; if it can't, the written house carries on. */
-  const API = window.DOWNSTAIRS_API || '';
+  const API = window.DOWNSTAIRS_API || 'https://downstairs-api.mrnzero321.workers.dev';
   let can = false; const ping = () => fetch(API + '/health').then(r => r.ok ? r.json() : null).then(j => can = !!j?.ok).catch(() => { }); ping();
   const clip = (rows, n, a, b) => (rows || []).slice(-n).map(([q, v]) => [String(q || '').slice(0, a), String(v).slice(0, b)]);
   const post = async kind => {
     if (!S.answers) return null;
     const body = { age: S.band || '', sex: S.sex || '', path: S.base || S.own || '', choices: clip(S.log, 80, 220, 160), typed: clip(S.typed, 12, 40, 1500) };
-    try { const r = await fetch(`${API}/v1/${kind}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) }); return r.ok ? await r.json() : null; } catch { return null; }
+    try { const r = await fetch(`${API}/v1/${kind}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(kind === 'reply' ? 12000 : 30000) }); return r.ok ? await r.json() : null; } catch { return null; }
   };
   const HELP = "If you're not safe tonight, tell somebody now.| Stop for a minute, above, and you'll find people to ring. If it's urgent, ring emergency services.";
   async function echo(G, kind, text) {

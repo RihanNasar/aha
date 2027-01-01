@@ -1,4 +1,0 @@
-fastapi==0.*
-uvicorn==0.*
-httpx==0.*
-pydantic==2.*
