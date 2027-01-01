@@ -145,7 +145,7 @@ window.Story = (() => {
   /* 4 and a half. The room that's only in this house */
   const mine = () => Own.W[S.own], T = v => Own.t(v, S);
   async function own(G) {
-    const { say, ask, write, wait, St, Sc } = G; [S.own, S.second] = Own.read(S); const w = mine(), R = w.room;
+    const { say, ask, write, wait, St, Sc } = G; [S.own, S.second] = Own.read(S); await window.Deep?.room(G); const w = mine(), R = w.room;
     if (w.who) { if (S.own === 'left' && S.gone && S.dad && !/^(him|them)$/i.test(S.dad.n)) S.who = cap(S.dad.n); }
     await St.set(R.scene, R.pal, { ...R.dials, fade: 0, load: .4 }); St.air('dust'); Sc.play(R.cue, 3); for (const b in R.beds) Sc.bed(b, R.beds[b]); G.onLeave(() => { Sc.hush(1.5); St.air(null); }); await St.go({ fade: 1 }, 3200);
     await say("This one isn't in anybody else's house."); if (w.who && !S.who) S.who = cap(real(await write(w.who, { max: 20, lines: 1, place: 'a name, or what you called them', skip: "I'd rather not say" })));

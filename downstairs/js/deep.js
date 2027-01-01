@@ -2,7 +2,7 @@
    Nothing here is a test of anybody. Every answer only changes what the house says back. */
 window.Deep = (() => {
   const S = Story.S, lower = s => s[0].toLowerCase() + s.slice(1);
-  const start = Story.blank; Story.blank = () => { start(); S.band = ''; S.sex = ''; }; S.band = ''; S.sex = '';
+  const start = Story.blank; Story.blank = () => { start(); S.band = ''; S.sex = ''; S.log = []; S.typed = []; }; S.band = ''; S.sex = '';
   const FEAR = [
     { t: 'That I\u2019m hard to love', q: 'Am I hard to love?', a: 'You were never hard to love.' },
     { t: 'That it was my fault', q: 'Was it because of me?', a: 'It was never because of you.' },
@@ -10,14 +10,31 @@ window.Deep = (() => {
     { t: 'That nobody would notice', q: 'Would anybody notice, if I went quiet?', a: 'I noticed.' }];
   const fearWord = f => f.t;
 
-  /* the house answering in its own words. Off unless a grown-up says yes; silent if there's no server or no key. */
-  let can = false; fetch('api/reflect').then(r => r.ok ? r.json() : null).then(j => can = !!j?.ok).catch(() => { });
-  const post = async (kind, text) => { if (!S.answers || !text) return null; try { const r = await fetch('api/reflect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, text: text.slice(0, 2400) }), signal: AbortSignal.timeout(10000) }); const j = r.ok ? await r.json() : null; return j?.line ? j : null; } catch { return null; } };
+  /* The house writing for one person. Off unless they say yes at the door; if it can't, the written house carries on. */
+  const API = window.DOWNSTAIRS_API || '';
+  let can = false; const ping = () => fetch(API + '/health').then(r => r.ok ? r.json() : null).then(j => can = !!j?.ok).catch(() => { }); ping();
+  const clip = (rows, n, a, b) => (rows || []).slice(-n).map(([q, v]) => [String(q || '').slice(0, a), String(v).slice(0, b)]);
+  const post = async kind => {
+    if (!S.answers) return null;
+    const body = { age: S.band || '', sex: S.sex || '', path: S.base || S.own || '', choices: clip(S.log, 80, 220, 160), typed: clip(S.typed, 12, 40, 1500) };
+    try { const r = await fetch(`${API}/v1/${kind}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) }); return r.ok ? await r.json() : null; } catch { return null; }
+  };
+  const HELP = "If you're not safe tonight, tell somebody now.| Stop for a minute, above, and you'll find people to ring. If it's urgent, ring emergency services.";
   async function echo(G, kind, text) {
-    const j = await post(kind, text); if (!j) return; await G.say(j.line, { slow: 1 });
-    if (j.danger) await G.say("If you're not safe tonight, tell somebody now.| Stop for a minute, above, and you'll find people to ring. If it's urgent, ring emergency services.", { slow: 1 });
+    if (!text) return; const j = await post('reply'); if (!j?.line) return; await G.say(j.line, { slow: 1 }); if (j.danger) await G.say(HELP, { slow: 1 });
   }
-  const write = () => post('letter', [S.said.house, S.said.dad, S.said.unsent, S.said.own, S.said.hard, S.said.all].filter(Boolean).join('\n\n')).then(j => { S.fromKid = j && !j.danger ? j.line : ''; });
+  /* the room that's only in your house: asked for while you're still dreaming */
+  let coming = null;
+  const ready = () => { if (S.answers && S.chose !== 'unnamed') coming = { for: S.log, p: post('room') }; };
+  async function room(G) {
+    if (!coming || coming.for !== S.log || S.own === 'unnamed') return; const j = await Promise.race([coming.p, G.wait(9000).then(() => null)]); if (!j) return;
+    const base = Own.W[S.own]; S.base = S.own; S.own = 'ai';
+    Own.W.ai = { ...base, who: undefined, write: undefined, kept: undefined, too: undefined, open: j.open, qs: j.questions.map(q => [q.ask, q.options, q.replies]), thing: j.thing_name, take: j.thing_take, ask: j.child_asks, tell: j.you_answer, buts: j.child_doubts, vent: [j.vent, base.vent[1]], day: [base.day[0], base.day[1], j.morning], dawn: j.morning, letter: j.letter };
+    if (j.danger) await G.say(HELP, { slow: 1 });
+  }
+  let cellarLines = null;
+  const remember = () => { S.aiKid = []; if (S.answers) { const log = S.log; cellarLines = post('child').then(j => { if (j && S.log === log) { S.aiKid = j.lines; S.aiDanger = j.danger; } }); } };
+  const write = () => { S.aiLetter = null; const log = S.log; post('letter').then(j => { if (j && !j.danger && S.log === log) S.aiLetter = j.paragraphs; }); };
 
   async function porch(G) {
     const { say, ask, write, hold, wait, tap, game, St, Sc } = G;
@@ -27,13 +44,13 @@ window.Deep = (() => {
     S.band = ['18', '25', '40'][a] || '';
     await say(a < 0 ? "All right.| The house doesn't need to know." : { '18': "You've not been gone long.", '25': "You've built quite a lot on top of this.", '40': "It's waited a long while.| It isn't too late to come down." }[S.band]);
     const g = await ask("There's a register, filled in with pencil. What does it say?", ['Female', 'Male'], { about: 'the one about the register' }); S.sex = ['f', 'm'][g.i] || '';
-    if (can) { const y = await ask("Some of what you type, the house can answer in its own words. To do that, it sends it to an AI company. Otherwise nothing you write leaves this page.", ['Keep it all here', 'Let it answer me'], { skip: false, quiet: true }); S.answers = y.i === 1; }
+    if (!can) await ping(); if (can) { const y = await ask("The house can make parts of itself for you, out of what you pick and type. To do that, it sends them to an AI company. Otherwise nothing leaves this page.", ['Keep it all here', 'Make it mine'], { skip: false, quiet: true }); S.answers = y.i === 1; }
     await say("Nothing down here is marked.| Some of it's going to be unkind to think about. Think about it anyway, or leave it.");
     Sc.play('door', 3, .2); await St.go({ ax: 1 }, 1800);
     const f = await game("The little window's fogged. Something's written under it. Wipe it, and touch the one you're afraid is true.", 'fog', { words: [...FEAR.map(fearWord), 'None of those'] });
-    S.fear = f >= 0 && f < FEAR.length ? f : null; if (S.fear !== null) { Sc.s.sting(.4); await say(`${fearWord(FEAR[S.fear])}.| It'll be waiting for you at the bottom. So will the answer.`, { slow: 1 }); } else await say("Then leave it to fog over.");
+    S.fear = f >= 0 && f < FEAR.length ? f : null; if (S.fear !== null) (S.log ||= []).push(['The thing you are afraid is true', fearWord(FEAR[S.fear])]); if (S.fear !== null) { Sc.s.sting(.4); await say(`${fearWord(FEAR[S.fear])}.| It'll be waiting for you at the bottom. So will the answer.`, { slow: 1 }); } else await say("Then leave it to fog over.");
     Sc.s.off(); const p = await game("The bulb's going. Quick, while you can see. Which is worse?", 'bulb', { pairs: [['Being hated', 'Being forgotten'], ['Knowing why', 'Never having to know'], ['Being the one who left', 'Being the one they left'], ['Never forgiven', 'Never forgiving']] });
-    S.picks = (p || []).filter(Boolean); await say(S.picks.length ? `You went to ${lower(S.picks[0])} quickest of anything, or slowest. The house didn't time it.| It only kept it.` : "You let the dark have those. That's allowed.");
+    S.picks = (p || []).filter(Boolean); for (const x of S.picks) (S.log ||= []).push(['Which is worse', x]); await say(S.picks.length ? `You went to ${lower(S.picks[0])} quickest of anything, or slowest. The house didn't time it.| It only kept it.` : "You let the dark have those. That's allowed.");
     Sc.s.knock(.6); await wait(900); await say("Something on the other side leans on the door.", { slow: 1 });
     const h = await hold("Hold it shut.", 'Stay in there.', 4200, { out: 'Let it open', on: v => { St.go({ ay: v * .6, hold: v * .5 }, 0); } }); St.go({ hold: 0, ay: h ? 0 : 1 }, 600);
     if (h) { await say("It stops pushing.| It doesn't go away."); const k = await ask("What are you keeping in there?", ['Anger', 'Crying', 'Something that happened', "I'd rather not look"], { about: 'the one about what you were holding in' }); S.kept = k.i; }
@@ -115,7 +132,7 @@ window.Deep = (() => {
     await St.set('stairs', 'stairs', { ax: 0, fade: 0, load: .74 }); Sc.play('stairs', 3, .1); await St.go({ fade: 1 }, 2000);
     const items = ['Keeping everyone calm', 'Being small']; if (S.gone) items.push('Why somebody left'); else if (S.temper >= 0 && S.temper < 5) items.push('Somebody else\u2019s temper'); if (S.said.house) items.push('What somebody said to me'); if (S.anger >= 0 && S.anger < 4) items.push('My anger'); if (S.harm >= 0) items.push('Something I did to somebody'); if (S.jar) items.push('A thought in a jar'); if (S.pins?.length) items.push('Being the one who goes out'); items.push('Whether they were happy');
     const w = await game("You can't get all of this up the stairs. What's yours?", 'sort', { items, places: ['Mine to carry', 'Leave it on the step'], done: 'That\u2019s that', on: v => St.go({ ax: v * 2 }, 700) });
-    S.mineToo = items.filter((_, i) => w[i] === 0); S.leftThere = items.filter((_, i) => w[i] === 1);
+    S.mineToo = items.filter((_, i) => w[i] === 0); S.leftThere = items.filter((_, i) => w[i] === 1); for (const x of S.mineToo) (S.log ||= []).push(['Kept to carry', x]); for (const x of S.leftThere) (S.log ||= []).push(['Left on the step', x]);
     await say(S.leftThere.length ? `You leave ${S.leftThere.length === 1 ? 'one thing' : 'some of it'} on the step.| Nobody comes to pick it up, and nothing happens. Nothing at all.` : "You're taking all of it.| Then you'll need somebody to have the other handle."); await St.go({ fade: 0 }, 1600);
   }
 
@@ -142,23 +159,25 @@ window.Deep = (() => {
 
   function kidSays() {
     const l = []; if (S.fear != null) l.push(`You wiped the window.| I've been wanting to ask. ${FEAR[S.fear].q}`, "You don't have to answer yet. Bring me up, and look in the glass.");
-    if (S.jar) l.push(`I know what's in the jar about ${S.jar}.| I still wanted you to come.`); if (S.pins?.length) l.push("Do I have to be that one, with the pins?|| Good."); if (S.opened) l.push("You opened the door, at the start.| I was the one pushing."); if (S.quiet) l.push("When the house went quiet, I waited for you."); return l;
+    if (S.jar) l.push(`I know what's in the jar about ${S.jar}.| I still wanted you to come.`); if (S.pins?.length) l.push("Do I have to be that one, with the pins?|| Good."); if (S.opened) l.push("You opened the door, at the start.| I was the one pushing."); if (S.quiet) l.push("When the house went quiet, I waited for you."); return l.concat(S.aiKid || []);
   }
   const there = () => S.sex === 'f' ? "There's my girl." : S.sex === 'm' ? "There's my boy." : 'There you are.';
 
   const NOW = { '18': 'Find your people. It takes more than one go.', '25': 'You can stop doing it their way, one evening at a time.', '40': 'All those years you kept me. You can have some of them back now: the next ones.' };
   const old = Story.letter; Story.letter = () => {
-    const p = old(), i = p.indexOf('Love,'), x = [];
+    let p = old(); if (S.aiLetter) p = [p[0], p[1], ...S.aiLetter, ...p.filter(t => t.startsWith('Things to do.') || t.startsWith("We've still got")), 'Love,', p[p.length - 1]];
+    const i = p.indexOf('Love,'), x = [];
     if (S.fear != null) x.push(`You washed the glass, and it said: ${lower(FEAR[S.fear].a)} I've read it about forty times.`);
     if (S.leftThere?.length) x.push('The things we left on the step are still there. I looked. Nobody minded.');
     if (S.mineToo?.length) x.push('The ones you kept, we\u2019ll carry with a handle each.');
     if (S.sex === 'f') x.push('And you can be angry without being nice about it.'); if (S.sex === 'm') x.push('And you can cry without making a joke after.');
     if (NOW[S.band]) x.push(NOW[S.band]);
-    if (S.fromKid) x.push(S.fromKid);
     p.splice(i, 0, ...x); return p.map(t => t.replace('So you have to stay for all of that. I\u2019m coming too.', 'So we\u2019ve got to go and see. I\u2019m coming too.').replace("So you have to stay for all of that. I'm coming too.", "So we've got to go and see. I'm coming too.").replace("So you have to stay for that. I'm coming too.", "So we've got to go and see. I'm coming too."));
   };
 
   const R = Story.rooms, put = (after, ...rows) => R.splice(R.findIndex(r => r[0] === after) + 1, 0, ...rows);
   put('outside', ['porch', porch]); put('kitchen', ['asked', asked, 'mum']); put('dream', ['pantry', pantry, 'dark']); put('own', ['landing', landing, 'dark']); put('s3', ['chair', chair, 'dark']); put('mirror', ['dressing', dressing, 'dark']); put('cellar', ['carry', carry]); put('up', ['air', air]);
-  return { kid: kidSays, there, echo };
+  const before = (name, fn) => { const r = R.find(x => x[0] === name), was = r[1]; r[1] = G => { fn(); return was(G); }; };
+  before('dream', ready); before('cellar', remember);
+  return { kid: kidSays, there, echo, room };
 })();

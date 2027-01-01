@@ -151,7 +151,6 @@ async def write(kind: str, profile: Profile) -> BaseModel:
 
 
 @app.get("/health")
-@app.get("/api/config")
 def health():
     return {"ok": bool(KEY)}
 
